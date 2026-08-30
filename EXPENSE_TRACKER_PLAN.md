@@ -147,6 +147,9 @@ An offline-first, highly animated, intuitive Flutter application to track monthl
 - **Sound Effects & Audio Feedback**:
   - **Expense Chime (`assets/audio/expense_added.mp3`)**: Plays a pleasant completion sound (`audioplayers`) whenever an expense is successfully logged.
   - **Settings Toggle**: `CupertinoSwitch` under Settings to enable or disable audio effects at any time.
+- **App Version & Developer Attribution Footer**:
+  - **Dynamic Version Header**: Displays live version string (`package_info_plus` e.g., `v1.0.0` - version string only, no build number).
+  - **Developer Credit**: Styled footer text *"Made with ❤️ by Yash Vishwakarma"*.
 - **Cloud Sync (Firebase Placeholder)**: Toggle UI showing connection status and future sync readiness.
 
 ---
@@ -274,6 +277,7 @@ An offline-first, highly animated, intuitive Flutter application to track monthl
 - [ ] Build Full Data Backup & Export Engine (JSON full snapshot backup/restore & CSV export).
 - [ ] Build User Profile Manager (optional Name/Email entry with auto-generated random username and random SVG avatar selection from 24 vector avatars in `assets/avatars/`).
 - [ ] Build Audio Chime Feedback engine (`audioplayers` + `assets/audio/expense_added.mp3`) with Settings toggle.
+- [ ] Build Dynamic App Version Display (`package_info_plus`) & Developer Credit Footer (*"Made with ❤️ by Yash Vishwakarma"*) in Settings.
 - [ ] Build Firebase Firestore Account Migration Importer Pipeline.
 - [ ] Build `AnalyticsScreen` (historical cashflow trend bar/line graphs).
 - [ ] Build `CategoriesScreen` & category spending cap budget progress meters.
