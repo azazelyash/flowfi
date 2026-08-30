@@ -194,14 +194,16 @@ An offline-first, highly animated, intuitive Flutter application to track monthl
 ## 5. Technology Stack & Dependencies
 
 - **Framework**: Flutter (Dart SDK ^3.11.0)
-- **State Management**: `flutter_riverpod` (^2.5.1) with code generation (`riverpod_annotation`, `riverpod_generator`).
-- **Responsive Layout & Adaptability**: `flutter_screenutil` (^5.9.0) with `.w`, `.h`, `.sp`, `.r` extensions ensuring responsive UI across all screen sizes and orientations.
-- **Type-Safe Asset Code Generation**: `flutter_gen` & `flutter_gen_runner` for strongly-typed vector asset access (`Assets.svg.flowfi.svg`).
-- **Models & Serialization**: `freezed`, `freezed_annotation`, `json_annotation`, `json_serializable`.
+- **State Management & Hooks Architecture**: `flutter_riverpod` (^2.6.1), `hooks_riverpod` (^2.6.1), and `flutter_hooks` (^0.20.5) with `HookConsumerWidget` for clean widget lifecycle management.
+- **Responsive Layout & Adaptability**: `flutter_screenutil` (^5.9.3) with `.w`, `.h`, `.sp`, `.r` extensions ensuring responsive UI across all screen sizes and orientations.
+- **Type-Safe Asset Code Generation**: `flutter_gen` & `flutter_gen_runner` (^5.9.0) for strongly-typed vector asset access (`Assets.svg.flowfi.svg`).
+- **Models & Serialization**: `freezed` (^2.5.2), `freezed_annotation` (^2.4.4), `json_annotation` (^4.9.0), `json_serializable` (^6.8.0).
 - **Local Persistence**: `hive` (^2.2.3), `hive_flutter` (^1.1.0).
-- **Charts, Visuals & Vectors**: `fl_chart` (^0.68.0), `flutter_animate` (^4.5.0), `flutter_svg` (^2.0.10).
-- **Localization & Multi-Language (i18n / l10n)**: `flutter_localizations` & `intl` with ARB files (`lib/l10n/app_en.arb`) and `AppLocalizations` code generation. Zero hardcoded UI strings to support adding new languages seamlessly.
-- **Utilities**: `intl`, `uuid`, `path_provider`, `file_picker`, `share_plus`, `local_auth`, `flutter_local_notifications`.
+- **Charts, Visuals & Vectors**: `fl_chart` (^1.2.0), `flutter_animate` (^4.5.2), `flutter_svg` (^2.3.0).
+- **Localization & Multi-Language (i18n / l10n)**: `flutter_localizations` & `intl` (^0.20.2) with ARB files (`lib/l10n/app_en.arb`) and `AppLocalizations` code generation. Zero hardcoded UI strings to support adding new languages seamlessly.
+- **Audio Feedback**: `audioplayers` (^6.7.1) playing `assets/audio/expense_added.mp3` on successful expense entry (toggleable in Settings).
+- **Security & Biometrics**: `local_auth` (^3.0.2) for WhatsApp-style FaceID/Fingerprint/PIN native lock screen overlay.
+- **Utilities & Storage**: `intl` (^0.20.2), `uuid` (^4.6.0), `path_provider` (^2.1.6), `file_picker` (^12.1.2), `share_plus` (^13.3.0), `flutter_local_notifications` (^22.3.0), `flutter_native_splash` (^2.4.7).
 
 ---
 
@@ -213,36 +215,39 @@ An offline-first, highly animated, intuitive Flutter application to track monthl
 [Phase 5: Polish & Splash]   ◄── [Phase 4: Privacy, SMS & Security] ◄─────────┘
 ```
 
-### Phase 1: Core Foundation & Data Layer (High Priority)
-1. **App Identity**: Configure app title to **Flowfi** across Android/iOS manifests and main theme.
-2. **Hive Local Storage Setup**: Initialize `HiveBox` adapters and local database engine.
-3. **Domain Models**: Create immutable models (`TransactionModel`, `CategoryModel`, `BudgetModel`, `SavingsGoalModel`) with `freezed` and status flags (`TransactionStatus.draft` / `confirmed`).
-4. **Repository Layer**: Implement `ITransactionRepository`, `LocalDataSource`, and stubbed `RemoteDataSource`.
-5. **Theme Tokens**: Implement Cyber Mint & Sunset Coral dynamic token engine (`ThemeExtension<AppThemeColors>`).
+### Phase 1: Core Foundation, Theme & Responsiveness (High Priority)
+1. **App Identity & Asset Pipeline**: Configure **Flowfi** title, `flutter_screenutil` (`ScreenUtilInit` with `.w`, `.h`, `.sp`, `.r`), `flutter_gen` for type-safe asset generation (`Assets.svg.flowfi.svg`), and ARB localization setup (`lib/l10n/app_en.arb`).
+2. **Hive Offline Storage Setup**: Initialize `HiveBox` adapters and local persistence engine.
+3. **Domain Models**: Build immutable domain models (`TransactionModel`, `CategoryModel`, `BudgetModel`, `SavingsGoalModel`, `UserProfileModel`) using `freezed` with status flags (`TransactionStatus.draft` / `confirmed`).
+4. **Repository Abstraction Layer**: Implement `ITransactionRepository`, `LocalDataSource`, and stubbed `RemoteDataSource` for Firebase readiness.
+5. **Dynamic Theme Engine**: Implement Cyber Mint & Sunset Coral dynamic token engine (`ThemeExtension<AppThemeColors>`) locked to Dark Mode for v1.
 
-### Phase 2: Business Logic & State Controllers (High Priority)
-1. **`TransactionController`**: Implement lazy monthly data caching (load active month only; query date boundaries on month switch).
-2. **`SummaryController`**: Implement monthly math (Earnings, Spendings, Net Savings).
+### Phase 2: State Controllers & Business Logic (High Priority)
+1. **`TransactionController`**: Implement lazy monthly data caching (buffers active month only; on-demand date boundary queries on month switch).
+2. **`SummaryController`**: Implement monthly math (Earnings, Spendings, Net Savings) using Dart Isolates (`Isolate.run()`) for heavy calculations.
 3. **`CategoryController` & `BudgetController`**: Seed default categories and calculate monthly category spending caps.
+4. **`ProfileController`**: Handle optional User Profile settings with automatic random username generator (e.g. "CyberSaver_42") and random SVG avatar assignment from 24 vector avatars (`assets/avatars/avatar_1.svg` to `avatar_24.svg`).
+5. **`AudioController`**: Audio feedback manager using `audioplayers` to trigger `assets/audio/expense_added.mp3` on successful expense logging.
 
 ### Phase 3: Core Views & Component Architecture (Medium Priority)
-1. **Component Library**: Create standalone reusable widgets in `lib/views/widgets/` (`AnimatedSummaryCard`, `TransactionTile`, `QuickAddFab`, `BudgetProgressBar`).
-2. **`MainNavigationScreen`**: Build bottom navigation bar container.
-3. **`DashboardScreen`**: Overview card, donut chart (`fl_chart`), pending drafts banner, recent activity list.
-4. **`AddTransactionModal`**: Segmented type toggle (Expense/Income/Savings), custom numeric keypad, category chips, notes & date picker.
+1. **Component Library (`lib/views/widgets/`)**: Build modular, reusable `StatelessWidget` / `ConsumerWidget` components with strict `const` constructors (`AnimatedSummaryCard`, `TransactionTile`, `QuickAddFab`, `BudgetProgressBar`, `DraftPendingBanner`).
+2. **`MainNavigationScreen`**: Build bottom navigation bar container with fluid page switches.
+3. **`DashboardScreen`**: Build overview card, rolling number tickers, `fl_chart` donut graph, pending draft approvals banner, and recent activity list.
+4. **`AddTransactionModal`**: Build bottom sheet modal with Expense/Income/Savings segmented toggle, custom numeric keypad, category grid, date picker, notes, and local receipt picture attachment.
 
 ### Phase 4: Security, SMS Auto-Tracker & Data Migration (Medium Priority)
-1. **`SecurityController` & Native App Lock**: Integrate `local_auth` for WhatsApp-style biometrics/passcode lock overlay.
-2. **On-Device Auto SMS Detector**: Background SMS listener (`flutter_sms_inbox`) for bank messages creating draft transactions (`TransactionStatus.draft`).
-3. **Data Import/Export Engine**: JSON full snapshot backup/restore, CSV export, and Firebase Firestore migration pipeline.
-4. **`AnalyticsScreen` & `SavingsScreen`**: Cashflow bar/line charts and savings targets progress rings.
+1. **`SecurityController` & Native App Lock**: Integrate `local_auth` for WhatsApp-style biometrics/passcode lock overlay with background lock timeout.
+2. **On-Device Auto SMS Bank Detector**: Build background SMS listener (`flutter_sms_inbox`) for bank messages, auto-creating draft transactions (`TransactionStatus.draft`).
+3. **Draft Approval Review Workflow**: Build 1-tap review sheet to approve, edit category, or discard pending SMS drafts.
+4. **Data Import/Export Engine**: JSON full snapshot backup/restore, CSV export, and Firebase Firestore migration pipeline.
+5. **`AnalyticsScreen` & `SavingsScreen`**: Cashflow bar/line charts (`fl_chart`) and savings targets progress rings.
 
 ### Phase 5: Onboarding, EOD Reminders & Final Polish (Polish Phase)
-1. **SVG Assets & Splash Screens**: Wire vector assets (`assets/svg/flowfi.svg`, `assets/svg/flow.svg`, `assets/svg/fi.svg`, `assets/svg/fi_monochrome.svg`) for animated in-app splash (`flutter_animate`), header branding, and local notifications. Configure native splash screen (`flutter_native_splash`) in `#0B0F19`.
+1. **Splash Screens**: Native splash screen (`flutter_native_splash`) in `#0B0F19` + Animated In-App Splash Screen (`flutter_animate` using `assets/svg/flowfi.svg`).
 2. **First-Time Onboarding Flow**: Animated onboarding carousel with permission request cards (Notifications, Auto-SMS, Biometrics) explaining *Why needed* and *100% Offline Privacy Guarantee*.
-3. **Smart EOD Reminders**: `flutter_local_notifications` 9:00 PM daily alarm checking zero-expenses logged today and pending SMS draft approvals (using `fi_monochrome.svg` icon).
-4. **Custom Elastic Pull-to-Refresh**: Animated pull refresh with Cyber Mint spinner and haptic feedback.
-5. **Static Code Quality Check**: Run `flutter analyze` to ensure zero warnings or errors.
+3. **Smart EOD Reminders**: `flutter_local_notifications` 9:00 PM daily alarm checking zero-expenses logged today and pending SMS draft approvals (using `fi_monochrome.svg` notification icon).
+4. **Custom Elastic Pull-to-Refresh**: Animated elastic pull-to-refresh with Cyber Mint spinner & haptic feedback.
+5. **Static Quality Check**: Run `flutter analyze` to guarantee zero warnings or code errors.
 
 ---
 
@@ -258,7 +263,7 @@ An offline-first, highly animated, intuitive Flutter application to track monthl
 - [ ] Implement Cyber Mint & Sunset Coral dynamic token theme engine (`ThemeExtension<AppThemeColors>`).
 - [ ] Implement Lazy Monthly Data Caching engine (single-month in-memory buffer with date boundary queries).
 - [ ] Implement Dart Isolates background computation (`Isolate.run()` / `compute()`) for heavy JSON/analytics tasks.
-- [ ] Enforce Component-Based Widget Architecture (zero helper builder methods in screens) and strict `const` constructor usage.
+- [ ] Enforce Component-Based Widget Architecture with Flutter Hooks (`HookConsumerWidget` / `HookWidget` for controllers/animations) and strict `const` constructor usage.
 - [ ] Enforce Minimal Code Commenting standard (comments strictly on complex logic).
 - [ ] Build `MainNavigationScreen` container with fluid bottom navigation bar.
 - [ ] Build `DashboardScreen` (animated summary card, rolling digits, `fl_chart` donut graph, pending drafts banner, recent activity list).

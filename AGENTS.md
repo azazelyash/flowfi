@@ -41,9 +41,10 @@ To minimize token usage and keep context windows focused and efficient:
 - **Immutability & Code Generation**:
   - Domain models MUST be immutable (utilizing `freezed` or pure `const` Dart models).
   - Use `riverpod_annotation` and code generation where applicable for type-safe state management.
-- **Component-Based Widget Architecture (No Helper Methods)**:
+- **Component-Based Widget Architecture with Flutter Hooks**:
   - **NEVER** use helper builder methods (e.g. `Widget _buildHeader()`, `Widget _buildItemCard()`) inside screens or parent widgets.
-  - **ALWAYS** extract UI elements into standalone `StatelessWidget` / `StatefulWidget` / `ConsumerWidget` classes inside `lib/views/widgets/`.
+  - **ALWAYS** extract UI elements into standalone `StatelessWidget`, `HookWidget`, or `HookConsumerWidget` classes inside `lib/views/widgets/`.
+  - **Use `flutter_hooks` for Local Widget Lifecycle**: Use Flutter Hooks (`useTextEditingController`, `useAnimationController`, `useFocusNode`) for widget-bound state to eliminate `StatefulWidget` boilerplate and manual disposal.
   - **Maximize `const` Constructors**: ALWAYS add `const` constructors to widgets, parameters, and immutable objects wherever possible to eliminate unnecessary widget re-renders.
 - **Dart Isolates for Heavy Computations**:
   - Perform heavy data processing, JSON backup encoding/decoding, file parsing, and historical analytics calculations on background Dart isolates (`Isolate.run()` / `compute()`) to guarantee main UI thread stays at 60/120fps without jank or crashes.
