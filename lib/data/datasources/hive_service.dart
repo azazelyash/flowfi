@@ -1,0 +1,54 @@
+import 'package:hive_flutter/hive_flutter.dart';
+import '../models/enums.dart';
+import '../models/transaction_model.dart';
+import '../models/category_model.dart';
+import '../models/budget_model.dart';
+import '../models/savings_goal_model.dart';
+import '../models/user_profile_model.dart';
+
+class HiveService {
+  const HiveService._();
+
+  static const String transactionsBoxName = 'transactions';
+  static const String categoriesBoxName = 'categories';
+  static const String budgetsBoxName = 'budgets';
+  static const String savingsBoxName = 'savings_goals';
+  static const String userProfileBoxName = 'user_profile';
+  static const String settingsBoxName = 'settings';
+
+  static Future<void> init() async {
+    await Hive.initFlutter();
+
+    Hive.registerAdapter(TransactionTypeAdapter());
+    Hive.registerAdapter(TransactionStatusAdapter());
+    Hive.registerAdapter(TransactionModelAdapter());
+    Hive.registerAdapter(CategoryModelAdapter());
+    Hive.registerAdapter(BudgetModelAdapter());
+    Hive.registerAdapter(SavingsGoalModelAdapter());
+    Hive.registerAdapter(UserProfileModelAdapter());
+
+    await Hive.openBox<TransactionModel>(transactionsBoxName);
+    await Hive.openBox<CategoryModel>(categoriesBoxName);
+    await Hive.openBox<BudgetModel>(budgetsBoxName);
+    await Hive.openBox<SavingsGoalModel>(savingsBoxName);
+    await Hive.openBox<UserProfileModel>(userProfileBoxName);
+    await Hive.openBox(settingsBoxName);
+  }
+
+  static Box<TransactionModel> get transactionsBox =>
+      Hive.box<TransactionModel>(transactionsBoxName);
+
+  static Box<CategoryModel> get categoriesBox =>
+      Hive.box<CategoryModel>(categoriesBoxName);
+
+  static Box<BudgetModel> get budgetsBox =>
+      Hive.box<BudgetModel>(budgetsBoxName);
+
+  static Box<SavingsGoalModel> get savingsBox =>
+      Hive.box<SavingsGoalModel>(savingsBoxName);
+
+  static Box<UserProfileModel> get userProfileBox =>
+      Hive.box<UserProfileModel>(userProfileBoxName);
+
+  static Box get settingsBox => Hive.box(settingsBoxName);
+}

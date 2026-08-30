@@ -7,7 +7,11 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Expense Tracker</string>
+	<string>Flowfi</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Flowfi requires Face ID authentication to protect your financial data and lock app access.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Flowfi uses access to your photo library to attach receipt photos to transactions.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
