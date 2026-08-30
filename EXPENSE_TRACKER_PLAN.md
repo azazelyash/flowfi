@@ -141,6 +141,12 @@ An offline-first, highly animated, intuitive Flutter application to track monthl
   - **100% Offline Parsing**: On-device Regex & keyword parser checks bank SMS messages (`debited`, `spent`, `VPA`, `card ending in`) locally. Zero data leaves the device or is shared with any third party.
   - **Local Push Notifications (`flutter_local_notifications`)**: Fires immediate local notifications when an expense is auto-detected (*"Expense Tracked: $24.50 at Grocery Mart. Tap to categorize!"*).
   - **Settings Toggle**: `CupertinoSwitch` in Settings to enable/disable SMS reading and auto-notifications at any time.
+- **User Profile Management (100% Optional)**:
+  - **Customizable Details**: Option for users to input custom Name, Email, and select a preferred Avatar from 24 vector avatars (`assets/avatars/avatar_1.svg` to `avatar_24.svg`).
+  - **Automatic Random Generation**: On first launch, if details are omitted, a fun random username (e.g., "CashflowMaster_7", "CyberSaver_99") and a random SVG avatar are automatically assigned.
+- **Sound Effects & Audio Feedback**:
+  - **Expense Chime (`assets/audio/expense_added.mp3`)**: Plays a pleasant completion sound (`audioplayers`) whenever an expense is successfully logged.
+  - **Settings Toggle**: `CupertinoSwitch` under Settings to enable or disable audio effects at any time.
 - **Cloud Sync (Firebase Placeholder)**: Toggle UI showing connection status and future sync readiness.
 
 ---
@@ -189,10 +195,13 @@ An offline-first, highly animated, intuitive Flutter application to track monthl
 
 - **Framework**: Flutter (Dart SDK ^3.11.0)
 - **State Management**: `flutter_riverpod` (^2.5.1) with code generation (`riverpod_annotation`, `riverpod_generator`).
+- **Responsive Layout & Adaptability**: `flutter_screenutil` (^5.9.0) with `.w`, `.h`, `.sp`, `.r` extensions ensuring responsive UI across all screen sizes and orientations.
+- **Type-Safe Asset Code Generation**: `flutter_gen` & `flutter_gen_runner` for strongly-typed vector asset access (`Assets.svg.flowfi.svg`).
 - **Models & Serialization**: `freezed`, `freezed_annotation`, `json_annotation`, `json_serializable`.
 - **Local Persistence**: `hive` (^2.2.3), `hive_flutter` (^1.1.0).
-- **Charts & Visuals**: `fl_chart` (^0.68.0), `flutter_animate` (^4.5.0).
-- **Utilities**: `intl`, `uuid`, `path_provider`, `file_picker`, `share_plus`.
+- **Charts, Visuals & Vectors**: `fl_chart` (^0.68.0), `flutter_animate` (^4.5.0), `flutter_svg` (^2.0.10).
+- **Localization & Multi-Language (i18n / l10n)**: `flutter_localizations` & `intl` with ARB files (`lib/l10n/app_en.arb`) and `AppLocalizations` code generation. Zero hardcoded UI strings to support adding new languages seamlessly.
+- **Utilities**: `intl`, `uuid`, `path_provider`, `file_picker`, `share_plus`, `local_auth`, `flutter_local_notifications`.
 
 ---
 
@@ -240,6 +249,9 @@ An offline-first, highly animated, intuitive Flutter application to track monthl
 ## 7. Master Feature Checklist (Flowfi)
 
 - [ ] Configure **Flowfi** app branding & SVG vector asset pipeline (`assets/svg/flowfi.svg`, `flow.svg`, `fi.svg`, `fi_monochrome.svg`).
+- [ ] Configure `flutter_screenutil` (`ScreenUtilInit`) with `.w`, `.h`, `.sp`, `.r` extensions to guarantee responsive layouts across all device sizes and orientations.
+- [ ] Configure `flutter_gen` & `flutter_gen_runner` for strongly-typed, auto-generated asset references (`Assets.svg.flowfi.svg`).
+- [ ] Configure `flutter_localizations` & `intl` with ARB files (`lib/l10n/app_en.arb`) and zero hardcoded UI strings to support multi-language expansion cleanly.
 - [ ] Initialize Hive offline storage engine and local persistence repositories.
 - [ ] Build decoupled `ITransactionRepository` interface for future Firebase Cloud sync.
 - [ ] Create immutable domain models (`TransactionModel`, `CategoryModel`, `BudgetModel`, `SavingsGoalModel`) with `freezed` & `TransactionStatus.draft`.
@@ -255,6 +267,8 @@ An offline-first, highly animated, intuitive Flutter application to track monthl
 - [ ] Build Privacy-First On-Device Auto SMS Bank Expense Detector (100% offline parsing).
 - [ ] Build Auto-Parsed SMS Draft & 1-Tap Approval Review Workflow (`TransactionStatus.draft` -> `confirmed`).
 - [ ] Build Full Data Backup & Export Engine (JSON full snapshot backup/restore & CSV export).
+- [ ] Build User Profile Manager (optional Name/Email entry with auto-generated random username and random SVG avatar selection from 24 vector avatars in `assets/avatars/`).
+- [ ] Build Audio Chime Feedback engine (`audioplayers` + `assets/audio/expense_added.mp3`) with Settings toggle.
 - [ ] Build Firebase Firestore Account Migration Importer Pipeline.
 - [ ] Build `AnalyticsScreen` (historical cashflow trend bar/line graphs).
 - [ ] Build `CategoriesScreen` & category spending cap budget progress meters.
