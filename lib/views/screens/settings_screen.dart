@@ -7,16 +7,21 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../controllers/audio_controller.dart';
+import '../../controllers/category_controller.dart';
 import '../../controllers/currency_controller.dart';
+import '../../controllers/notification_preferences_controller.dart';
 import '../../controllers/profile_controller.dart';
 import '../../controllers/security_controller.dart';
+import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../services/backup_service.dart';
+import '../../services/notification_service.dart';
 import '../modals/avatar_picker_modal.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_currency_picker_modal.dart';
 import '../widgets/custom_toast.dart';
+import 'draft_transactions_screen.dart';
 
 class SettingsScreen extends HookConsumerWidget {
   const SettingsScreen({super.key});
@@ -26,6 +31,7 @@ class SettingsScreen extends HookConsumerWidget {
     final profile = ref.watch(profileControllerProvider);
     final audioState = ref.watch(audioControllerProvider);
     final securityState = ref.watch(securityControllerProvider);
+    final notifPrefs = ref.watch(notificationPreferencesProvider);
 
     final appVersionState = useState<String>('1.0.0');
 
@@ -178,6 +184,92 @@ class SettingsScreen extends HookConsumerWidget {
                     ref.read(audioControllerProvider.notifier).toggleAudio(val);
                   },
                 ),
+              ),
+
+              SizedBox(height: 20.h),
+
+              // Section 3: SMS & Notifications
+              _SectionHeader(title: 'SMS & NOTIFICATIONS'),
+              SizedBox(height: 10.h),
+              _SettingTile(
+                icon: Icons.sms_rounded,
+                title: 'Auto-Detect Bank SMS',
+                subtitle: 'Auto-parse debit & credit SMS into pending drafts',
+                trailing: Switch.adaptive(
+                  value: notifPrefs.isAutoSmsEnabled,
+                  activeColor: AppColors.incomeGreen,
+                  onChanged: (val) {
+                    ref
+                        .read(notificationPreferencesProvider.notifier)
+                        .toggleAutoSms(val);
+                    CustomToast.show(
+                      context,
+                      message: val
+                          ? 'Auto SMS detection enabled'
+                          : 'Auto SMS detection disabled',
+                      icon: val ? Icons.sms_rounded : Icons.sms_failed_rounded,
+                    );
+                  },
+                ),
+              ),
+              SizedBox(height: 8.h),
+              _SettingTile(
+                icon: Icons.notifications_active_rounded,
+                title: 'Daily 9:00 PM Reminder',
+                subtitle: 'Send end-of-day notification to record spending',
+                trailing: Switch.adaptive(
+                  value: notifPrefs.isDailyReminderEnabled,
+                  activeColor: AppColors.incomeGreen,
+                  onChanged: (val) {
+                    ref
+                        .read(notificationPreferencesProvider.notifier)
+                        .toggleDailyReminder(val);
+                    CustomToast.show(
+                      context,
+                      message: val
+                          ? 'Daily 9:00 PM reminder enabled'
+                          : 'Daily reminder disabled',
+                      icon: val
+                          ? Icons.notifications_active_rounded
+                          : Icons.notifications_off_rounded,
+                    );
+                  },
+                ),
+              ),
+              SizedBox(height: 8.h),
+              _SettingTile(
+                icon: Icons.manage_search_rounded,
+                title: 'Scan Bank SMS Now',
+                subtitle: 'Scan inbox manually to import any unlogged bank SMS',
+                onTap: () async {
+                  final count = await ref
+                      .read(transactionControllerProvider.notifier)
+                      .scanSmsDrafts(
+                        categories: ref.read(categoryControllerProvider),
+                        currencySymbol: ref.read(currencySymbolProvider),
+                      );
+                  if (context.mounted) {
+                    CustomToast.show(
+                      context,
+                      message: count > 0
+                          ? 'Discovered $count new SMS expense drafts!'
+                          : 'No new bank SMS transactions found',
+                      icon: count > 0
+                          ? Icons.mark_email_unread_rounded
+                          : Icons.check_circle_outline_rounded,
+                      iconColor: count > 0
+                          ? AppColors.accentGreen
+                          : AppColors.textSecondary,
+                    );
+                  }
+                },
+              ),
+              SizedBox(height: 8.h),
+              _SettingTile(
+                icon: Icons.mark_email_unread_rounded,
+                title: 'Pending SMS Drafts (${ref.watch(transactionControllerProvider).draftTransactions.length})',
+                subtitle: 'Review & approve auto-detected bank SMS drafts',
+                onTap: () => DraftTransactionsScreen.navigate(context),
               ),
 
               SizedBox(height: 20.h),

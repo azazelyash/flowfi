@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../controllers/category_controller.dart';
 import '../../controllers/currency_controller.dart';
+import '../../controllers/notification_preferences_controller.dart';
 import '../../controllers/profile_controller.dart';
 import '../../controllers/summary_controller.dart';
 import '../../controllers/transaction_controller.dart';
@@ -19,6 +22,8 @@ import '../widgets/animated_summary_card.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_month_picker_modal.dart';
 import '../widgets/transaction_tile.dart';
+import 'category_transactions_screen.dart';
+import 'draft_transactions_screen.dart';
 import 'transaction_history_screen.dart';
 
 class DashboardScreen extends HookConsumerWidget {
@@ -26,9 +31,25 @@ class DashboardScreen extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final txState = ref.watch(transactionControllerProvider);
     final profile = ref.watch(profileControllerProvider);
+    final txState = ref.watch(transactionControllerProvider);
     final selectedMonth = txState.selectedMonth;
+
+    useEffect(() {
+      Future.microtask(() async {
+        final prefs = ref.read(notificationPreferencesProvider);
+        if (!prefs.isAutoSmsEnabled) return;
+
+        final status = await Permission.sms.status;
+        if (status.isGranted) {
+          ref.read(transactionControllerProvider.notifier).scanSmsDrafts(
+                categories: ref.read(categoryControllerProvider),
+                currencySymbol: ref.read(currencySymbolProvider),
+              );
+        }
+      });
+      return null;
+    }, const []);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -141,7 +162,7 @@ class DashboardScreen extends HookConsumerWidget {
 
                 // Pending Drafts Banner
                 DraftPendingBanner(
-                  onTapReview: () => DraftReviewModal.show(context),
+                  onTapReview: () => DraftTransactionsScreen.navigate(context),
                 ),
 
                 // Animated Summary Card
@@ -314,14 +335,14 @@ class _DashboardCategoryBreakdown extends HookConsumerWidget {
         if (categoryTotals.isEmpty) {
           return Container(
             width: double.infinity,
-            padding: EdgeInsets.all(20.r),
+            padding: EdgeInsets.symmetric(vertical: 24.h, horizontal: 20.w),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(20.r),
               border: Border.all(color: AppColors.cardBorder, width: 1.w),
             ),
             child: Text(
-              'No category spending recorded yet',
+              'No category spending recorded this month',
               style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 12.sp,
@@ -334,85 +355,122 @@ class _DashboardCategoryBreakdown extends HookConsumerWidget {
         final totalExpense = summary.totalExpenses > 0 ? summary.totalExpenses : 1.0;
         final sortedTotals = List.of(categoryTotals)
           ..sort((a, b) => b.amount.compareTo(a.amount));
-        final topCategories = sortedTotals.take(4).toList();
+        final topCategories = sortedTotals.take(5).toList();
 
-        return Container(
-          padding: EdgeInsets.all(16.r),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20.r),
-            border: Border.all(color: AppColors.cardBorder, width: 1.w),
-          ),
-          child: Column(
-            children: topCategories.asMap().entries.map((entry) {
-              final idx = entry.key;
-              final item = entry.value;
+        return SizedBox(
+          height: 122.h,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: topCategories.length,
+            itemBuilder: (context, idx) {
+              final item = topCategories[idx];
               final category = categories.firstWhere(
                 (c) => c.id == item.categoryId,
                 orElse: () => categories.first,
               );
               final catColor = Color(category.colorHex);
-              final percent = (item.amount / totalExpense).clamp(0.0, 1.0);
+              final percent = ((item.amount / totalExpense) * 100).clamp(0.0, 100.0);
 
               return Padding(
-                padding: EdgeInsets.only(bottom: idx == topCategories.length - 1 ? 0 : 14.h),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 32.r,
-                          height: 32.r,
-                          decoration: BoxDecoration(
-                            color: catColor.withOpacity(0.15),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            _getIcon(category.iconName),
-                            color: catColor,
-                            size: 16.sp,
-                          ),
+                padding: EdgeInsets.only(right: 12.w),
+                child: BouncyPressable(
+                  onTap: () => CategoryTransactionsScreen.navigate(context, category),
+                  child: Container(
+                    width: 148.w,
+                    padding: EdgeInsets.all(12.r),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF141E2F).withOpacity(0.96),
+                      borderRadius: BorderRadius.circular(18.r),
+                      border: Border.all(
+                        color: catColor.withOpacity(0.35),
+                        width: 1.w,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: catColor.withOpacity(0.08),
+                          blurRadius: 12.r,
+                          offset: Offset(0, 4.h),
                         ),
-                        SizedBox(width: 10.w),
-                        Expanded(
-                          child: Text(
-                            category.name,
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w600,
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              width: 32.r,
+                              height: 32.r,
+                              decoration: BoxDecoration(
+                                color: catColor.withOpacity(0.18),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                _getIcon(category.iconName),
+                                color: catColor,
+                                size: 16.sp,
+                              ),
                             ),
+                            Container(
+                              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                              decoration: BoxDecoration(
+                                color: catColor.withOpacity(0.15),
+                                borderRadius: BorderRadius.circular(6.r),
+                              ),
+                              child: Text(
+                                '${percent.toStringAsFixed(0)}%',
+                                style: TextStyle(
+                                  color: catColor,
+                                  fontSize: 10.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 6.h),
+                        Text(
+                          category.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         Text(
-                          '$currencySymbol${item.amount.toStringAsFixed(2)}',
+                          '$currencySymbol${item.amount.toStringAsFixed(0)}',
                           style: TextStyle(
                             color: AppColors.textPrimary,
-                            fontSize: 13.sp,
+                            fontSize: 16.sp,
                             fontWeight: FontWeight.bold,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        SizedBox(height: 4.h),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(3.r),
+                          child: LinearProgressIndicator(
+                            value: (percent / 100).clamp(0.0, 1.0),
+                            backgroundColor: AppColors.cardBorder,
+                            color: catColor,
+                            minHeight: 4.h,
                           ),
                         ),
                       ],
                     ),
-                    SizedBox(height: 8.h),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4.r),
-                      child: LinearProgressIndicator(
-                        value: percent,
-                        backgroundColor: AppColors.background,
-                        color: catColor,
-                        minHeight: 5.h,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               );
-            }).toList(),
+            },
           ),
         );
       },
       loading: () => Container(
-        height: 120.h,
+        height: 122.h,
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(20.r),

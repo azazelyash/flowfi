@@ -47,6 +47,8 @@ dependencies:
   package_info_plus: ^10.2.1
   file_picker: ^12.1.2
   share_plus: ^13.3.0
+  permission_handler: ^11.3.1
+  flutter_sms_inbox: ^1.0.3
 
 dev_dependencies:
   flutter_test:
@@ -66,3 +68,10 @@ flutter:
     - assets/svg/
     - assets/avatars/
     - assets/audio/
+
+flutter_native_splash:
+  color: "#0B0F19"
+  color_dark: "#0B0F19"
+  android_12:
+    color: "#0B0F19"
+

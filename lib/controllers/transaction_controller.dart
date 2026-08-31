@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/datasources/local_data_source.dart';
+import '../data/models/category_model.dart';
 import '../data/models/enums.dart';
 import '../data/models/transaction_model.dart';
 import '../data/repositories/i_transaction_repository.dart';
 import '../data/repositories/transaction_repository.dart';
+import '../services/notification_service.dart';
+import '../services/sms_service.dart';
 
 final transactionRepositoryProvider = Provider<ITransactionRepository>((ref) {
   return TransactionRepository(const LocalDataSource());
@@ -87,6 +90,32 @@ class TransactionController extends StateNotifier<TransactionState> {
   Future<void> deleteTransaction(String id) async {
     await _repository.deleteTransaction(id);
     await loadMonthTransactions(state.selectedMonth);
+  }
+
+  Future<int> scanSmsDrafts({
+    required List<CategoryModel> categories,
+    required String currencySymbol,
+  }) async {
+    final drafts = await SmsService.scanBankSms(
+      availableCategories: categories,
+      currencySymbol: currencySymbol,
+      existingTransactions: state.allTransactionsList,
+    );
+
+    for (final draft in drafts) {
+      await _repository.saveTransaction(draft);
+      await NotificationService.showDraftNotification(
+        merchant: draft.note ?? 'Bank Transaction',
+        amount: draft.amount,
+        currencySymbol: currencySymbol,
+      );
+    }
+
+    if (drafts.isNotEmpty) {
+      await loadMonthTransactions(state.selectedMonth);
+    }
+
+    return drafts.length;
   }
 }
 
