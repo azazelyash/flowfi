@@ -282,9 +282,9 @@ An offline-first, highly animated, intuitive Flutter application to track monthl
 - [x] Build `AnalyticsScreen` (historical cashflow trend bar/line graphs).
 - [x] Build `CategoriesScreen` & category spending cap budget progress meters.
 - [ ] Build `SavingsScreen` & savings target progress rings.
-- [ ] Build Themed Native Splash Screen (`flutter_native_splash`) & Animated In-App Splash Screen (`flutter_animate`).
-- [ ] Build First-Time Onboarding Flow & transparent permission request cards (Notifications, Auto-SMS, Biometrics).
-- [ ] Build Smart End-of-Day (EOD) Expense & Pending Draft Reminder System (`flutter_local_notifications`).
+- [x] Build Themed Native Splash Screen (`flutter_native_splash`) & Animated In-App Splash Screen (`flutter_animate`).
+- [x] Build First-Time Onboarding Flow & transparent permission request cards (Notifications, Auto-SMS, Biometrics).
+- [x] Build Smart End-of-Day (EOD) Expense & Pending Draft Reminder System (`flutter_local_notifications`).
 - [x] Implement Universal Viewport Lazy Loading (`ListView.builder`, `SliverList`) across all lists & media.
 - [x] Implement Custom Animated Elastic Pull-to-Refresh with Cyber Mint spinner & haptic feedback.
 - [x] Perform static code analysis verification (`flutter analyze`).

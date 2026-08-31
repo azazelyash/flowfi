@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import 'core/theme/app_theme.dart';
 import 'data/datasources/hive_service.dart';
-import 'views/screens/main_navigation_screen.dart';
+import 'services/notification_service.dart';
+import 'views/screens/animated_splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await HiveService.init();
+  await NotificationService.init();
 
   runApp(
     const ProviderScope(
@@ -42,7 +45,7 @@ class FlowfiApp extends StatelessWidget {
           home: child,
         );
       },
-      child: const MainNavigationScreen(),
+      child: const AnimatedSplashScreen(),
     );
   }
 }
