@@ -41,63 +41,42 @@ class MainNavigationScreen extends HookWidget {
       return sub.cancel;
     }, const []);
 
-    final screens = const [
-      DashboardScreen(),
-      AnalyticsScreen(),
-      CategoriesScreen(),
-      SettingsScreen(),
-    ];
+    final screens = const [DashboardScreen(), AnalyticsScreen(), CategoriesScreen(), SettingsScreen()];
 
-    final navItems = const [
-      _NavItemData(icon: Icons.dashboard_rounded, label: 'Dashboard'),
-      _NavItemData(icon: Icons.bar_chart_rounded, label: 'Analytics'),
-      _NavItemData(icon: Icons.grid_view_rounded, label: 'Categories'),
-      _NavItemData(icon: Icons.settings_rounded, label: 'Settings'),
-    ];
+    final navItems = const [_NavItemData(icon: Icons.dashboard_rounded, label: 'Dashboard'), _NavItemData(icon: Icons.bar_chart_rounded, label: 'Analytics'), _NavItemData(icon: Icons.grid_view_rounded, label: 'Categories'), _NavItemData(icon: Icons.settings_rounded, label: 'Settings')];
 
     return BiometricLockScreen(
       child: Scaffold(
         backgroundColor: AppColors.background,
-      // No bottomNavigationBar — use Stack so pill floats with no reserved space
-      body: Stack(
-        children: [
-          // Page content fills the entire screen including behind the pill
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.04),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
+        // No bottomNavigationBar — use Stack so pill floats with no reserved space
+        body: Stack(
+          children: [
+            // Page content fills the entire screen including behind the pill
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(animation),
+                  child: child,
+                ),
               ),
+              child: KeyedSubtree(key: ValueKey(currentIndexState.value), child: screens[currentIndexState.value]),
             ),
-            child: KeyedSubtree(
-              key: ValueKey(currentIndexState.value),
-              child: screens[currentIndexState.value],
+            // Floating nav pill — overlays content, no reserved area
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _FloatingNavBar(items: navItems, currentIndex: currentIndexState.value, onItemTapped: (i) => currentIndexState.value = i, onFabTapped: () => AddTransactionModal.show(context)),
             ),
-          ),
-          // Floating nav pill — overlays content, no reserved area
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _FloatingNavBar(
-              items: navItems,
-              currentIndex: currentIndexState.value,
-              onItemTapped: (i) => currentIndexState.value = i,
-              onFabTapped: () => AddTransactionModal.show(context),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 class _FloatingNavBar extends StatelessWidget {
@@ -106,12 +85,7 @@ class _FloatingNavBar extends StatelessWidget {
   final ValueChanged<int> onItemTapped;
   final VoidCallback onFabTapped;
 
-  const _FloatingNavBar({
-    required this.items,
-    required this.currentIndex,
-    required this.onItemTapped,
-    required this.onFabTapped,
-  });
+  const _FloatingNavBar({required this.items, required this.currentIndex, required this.onItemTapped, required this.onFabTapped});
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +112,7 @@ class _FloatingNavBar extends StatelessWidget {
             left: 18.w,
             right: 18.w,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(pillRadius.r),
+              borderRadius: BorderRadius.circular(24.r),
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
                 child: Container(
@@ -146,11 +120,8 @@ class _FloatingNavBar extends StatelessWidget {
                   decoration: BoxDecoration(
                     // Low opacity so blurred content beneath bleeds through
                     color: const Color(0xFF0D1828).withOpacity(0.55),
-                    borderRadius: BorderRadius.circular(pillRadius.r),
-                    border: Border.all(
-                      color: const Color(0xFF2A3A55).withOpacity(0.7),
-                      width: 1.w,
-                    ),
+                    borderRadius: BorderRadius.circular(24.r),
+                    border: Border.all(color: const Color(0xFF2A3A55).withOpacity(0.7), width: 1.w),
                   ),
                   child: Row(
                     children: [
@@ -159,11 +130,7 @@ class _FloatingNavBar extends StatelessWidget {
                         final i = e.key;
                         final item = e.value;
                         return Expanded(
-                          child: _NavTab(
-                            icon: item.icon,
-                            isSelected: currentIndex == i,
-                            onTap: () => onItemTapped(i),
-                          ),
+                          child: _NavTab(icon: item.icon, isSelected: currentIndex == i, onTap: () => onItemTapped(i)),
                         );
                       }),
                       // Center gap — fixed 68w to match FAB diameter
@@ -173,11 +140,7 @@ class _FloatingNavBar extends StatelessWidget {
                         final i = e.key + 2;
                         final item = e.value;
                         return Expanded(
-                          child: _NavTab(
-                            icon: item.icon,
-                            isSelected: currentIndex == i,
-                            onTap: () => onItemTapped(i),
-                          ),
+                          child: _NavTab(icon: item.icon, isSelected: currentIndex == i, onTap: () => onItemTapped(i)),
                         );
                       }),
                     ],
@@ -212,26 +175,10 @@ class _CenterFab extends StatelessWidget {
         height: 54.r,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF00F5A0), Color(0xFF00C97A)],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF00F5A0).withOpacity(0.45),
-              blurRadius: 18.r,
-              spreadRadius: 0,
-              offset: Offset(0, 4.h),
-            ),
-          ],
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF00F5A0), Color(0xFF00C97A)]),
+          boxShadow: [BoxShadow(color: const Color(0xFF00F5A0).withOpacity(0.45), blurRadius: 18.r, spreadRadius: 0, offset: Offset(0, 4.h))],
         ),
-        child: Icon(
-          Icons.add_rounded,
-          color: const Color(0xFF0B0F19),
-          size: 26.sp,
-          weight: 700,
-        ),
+        child: Icon(Icons.add_rounded, color: const Color(0xFF0B0F19), size: 26.sp, weight: 700),
       ),
     );
   }
@@ -242,11 +189,7 @@ class _NavTab extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _NavTab({
-    required this.icon,
-    required this.isSelected,
-    required this.onTap,
-  });
+  const _NavTab({required this.icon, required this.isSelected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -263,15 +206,8 @@ class _NavTab extends StatelessWidget {
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
             padding: EdgeInsets.all(10.r),
-            decoration: BoxDecoration(
-              color: isSelected ? active.withOpacity(0.14) : Colors.transparent,
-              borderRadius: BorderRadius.circular(14.r),
-            ),
-            child: Icon(
-              icon,
-              color: isSelected ? active : inactive,
-              size: 22.sp,
-            ),
+            decoration: BoxDecoration(color: isSelected ? active.withOpacity(0.14) : Colors.transparent, borderRadius: BorderRadius.circular(14.r)),
+            child: Icon(icon, color: isSelected ? active : inactive, size: 22.sp),
           ),
         ),
       ),
@@ -285,5 +221,3 @@ class _NavItemData {
 
   const _NavItemData({required this.icon, required this.label});
 }
-
-

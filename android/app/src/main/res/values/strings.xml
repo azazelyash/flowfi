@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Flowfi</string>
     <string name="widget_description">Track Today\'s Spent, top expense category, and pending SMS drafts at a glance.</string>
+    <string name="oled_widget_description">Minimal pitch black OLED widget with centered today\'s spent display.</string>
 </resources>

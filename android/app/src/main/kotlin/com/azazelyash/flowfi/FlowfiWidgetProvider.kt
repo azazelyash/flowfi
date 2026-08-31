@@ -22,8 +22,11 @@ class FlowfiWidgetProvider : HomeWidgetProvider() {
                     val todaySpent = widgetData.getString("today_spent", "₹0") ?: "₹0"
                     val topCategory = widgetData.getString("top_category", "Top: None") ?: "Top: None"
                     val draftStatus = widgetData.getString("draft_status", "") ?: ""
+                    val isCapExceeded = widgetData.getBoolean("is_cap_exceeded", false)
 
                     setTextViewText(R.id.widget_today_spent, todaySpent)
+                    val spentTextColor = if (isCapExceeded) android.graphics.Color.parseColor("#EF4444") else android.graphics.Color.parseColor("#F8FAFC")
+                    setTextColor(R.id.widget_today_spent, spentTextColor)
                     setTextViewText(R.id.widget_top_category, topCategory)
 
                     if (draftStatus.isEmpty()) {

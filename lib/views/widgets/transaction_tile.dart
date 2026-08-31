@@ -40,34 +40,34 @@ class TransactionTile extends HookConsumerWidget {
 
     return BouncyPressable(
       onTap: onTap,
-      scaleFactor: 0.97,
+      scaleFactor: 0.98,
       enableHaptics: false,
       child: Container(
-        margin: EdgeInsets.only(bottom: 10.h),
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
+        margin: EdgeInsets.only(bottom: 12.h),
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18.r),
+          borderRadius: BorderRadius.circular(20.r),
           border: Border.all(color: AppColors.cardBorder, width: 1.w),
         ),
         child: Row(
           children: [
             // Category icon bubble
             Container(
-              width: 46.r,
-              height: 46.r,
+              width: 44.r,
+              height: 44.r,
               decoration: BoxDecoration(
                 color: catColor.withOpacity(0.14),
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(14.r),
               ),
               child: Icon(
                 _categoryIcon(category.iconName),
                 color: catColor,
-                size: 22.sp,
+                size: 20.sp,
               ),
             ),
             SizedBox(width: 14.w),
-            // Label + sub-label
+            // Title + Note/Time
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,51 +77,26 @@ class TransactionTile extends HookConsumerWidget {
                     style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  SizedBox(height: 3.h),
-                  Row(
-                    children: [
-                      // Type badge
-                      Container(
-                        padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-                        decoration: BoxDecoration(
-                          color: amountColor.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(6.r),
-                        ),
-                        child: Text(
-                          transaction.type.name[0].toUpperCase() +
-                              transaction.type.name.substring(1),
-                          style: TextStyle(
-                            color: amountColor,
-                            fontSize: 10.sp,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 6.w),
-                      Flexible(
-                        child: Text(
-                          transaction.note.isNotEmpty
-                              ? transaction.note
-                              : DateFormat('d MMM, yyyy').format(transaction.date),
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 11.sp,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
+                  SizedBox(height: 4.h),
+                  Text(
+                    transaction.note.isNotEmpty
+                        ? transaction.note
+                        : DateFormat('hh:mm a').format(transaction.date),
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.sp,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
-            SizedBox(width: 10.w),
-            // Amount column
+            SizedBox(width: 12.w),
+            // Amount + Type Badge
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -134,12 +109,21 @@ class TransactionTile extends HookConsumerWidget {
                     letterSpacing: -0.3,
                   ),
                 ),
-                SizedBox(height: 3.h),
-                Text(
-                  DateFormat('hh:mm a').format(transaction.date),
-                  style: TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 10.sp,
+                SizedBox(height: 4.h),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
+                  decoration: BoxDecoration(
+                    color: amountColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(6.r),
+                  ),
+                  child: Text(
+                    transaction.type.name.toUpperCase(),
+                    style: TextStyle(
+                      color: amountColor,
+                      fontSize: 9.sp,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.3,
+                    ),
                   ),
                 ),
               ],

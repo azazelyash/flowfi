@@ -65,6 +65,17 @@
                 android:resource="@xml/flowfi_widget_info" />
         </receiver>
 
+        <!-- Flowfi OLED Pitch Black Widget Receiver -->
+        <receiver android:name=".FlowfiOledWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/flowfi_oled_widget_info" />
+        </receiver>
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

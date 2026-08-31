@@ -44,14 +44,35 @@ class TransactionState {
     );
   }
 
-  List<TransactionModel> get confirmedTransactions =>
-      transactions.where((t) => t.status == TransactionStatus.confirmed).toList();
+  List<TransactionModel> get confirmedTransactions {
+    final list = transactions.where((t) => t.status == TransactionStatus.confirmed).toList();
+    list.sort((a, b) => b.date.compareTo(a.date));
+    return list;
+  }
 
-  List<TransactionModel> get draftTransactions =>
-      transactions.where((t) => t.status == TransactionStatus.draft).toList();
+  List<TransactionModel> get draftTransactions {
+    final list = transactions.where((t) => t.status == TransactionStatus.draft).toList();
+    list.sort((a, b) => b.date.compareTo(a.date));
+    return list;
+  }
 
-  List<TransactionModel> get allTransactions =>
-      allTransactionsList.where((t) => t.status == TransactionStatus.confirmed).toList();
+  List<TransactionModel> get allTransactions {
+    final list = allTransactionsList.where((t) => t.status == TransactionStatus.confirmed).toList();
+    list.sort((a, b) => b.date.compareTo(a.date));
+    return list;
+  }
+
+  List<TransactionModel> get todayConfirmedTransactions {
+    final now = DateTime.now();
+    final list = allTransactionsList.where((t) {
+      return t.status == TransactionStatus.confirmed &&
+          t.date.year == now.year &&
+          t.date.month == now.month &&
+          t.date.day == now.day;
+    }).toList();
+    list.sort((a, b) => b.date.compareTo(a.date));
+    return list;
+  }
 }
 
 class TransactionController extends StateNotifier<TransactionState> {

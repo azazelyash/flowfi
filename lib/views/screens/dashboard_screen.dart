@@ -234,119 +234,127 @@ class DashboardScreen extends HookConsumerWidget {
                         curve: Curves.easeOutCubic),
                 SizedBox(height: 24.h),
 
-                // Recent Activity Header with "See All" button
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
+                // Today's Activity Header with "See All" button
+                Builder(
+                  builder: (context) {
+                    final todayTxs = txState.todayConfirmedTransactions;
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'RECENT ACTIVITY',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                        if (txState.confirmedTransactions.isNotEmpty) ...[
-                          SizedBox(width: 8.w),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 7.w, vertical: 2.h),
-                            decoration: BoxDecoration(
-                              color: AppColors.accentGreen.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(8.r),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  "TODAY'S ACTIVITY",
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.2,
+                                  ),
+                                ),
+                                if (todayTxs.isNotEmpty) ...[
+                                  SizedBox(width: 8.w),
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 7.w, vertical: 2.h),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.accentGreen.withOpacity(0.15),
+                                      borderRadius: BorderRadius.circular(8.r),
+                                    ),
+                                    child: Text(
+                                      '${todayTxs.length}',
+                                      style: TextStyle(
+                                        color: AppColors.accentGreen,
+                                        fontSize: 10.sp,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                            child: Text(
-                              '${txState.confirmedTransactions.length}',
-                              style: TextStyle(
-                                color: AppColors.accentGreen,
-                                fontSize: 10.sp,
-                                fontWeight: FontWeight.bold,
+                            BouncyPressable(
+                              onTap: () => TransactionHistoryScreen.navigate(context),
+                              child: Text(
+                                'See All',
+                                style: TextStyle(
+                                  color: AppColors.accentGreen,
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    BouncyPressable(
-                      onTap: () => TransactionHistoryScreen.navigate(context),
-                      child: Text(
-                        'See All',
-                        style: TextStyle(
-                          color: AppColors.accentGreen,
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12.h),
-
-                // Transactions List
-                if (txState.confirmedTransactions.isEmpty)
-                  Container(
-                    width: double.infinity,
-                    margin: EdgeInsets.symmetric(vertical: 8.h),
-                    padding: EdgeInsets.symmetric(vertical: 32.h),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(18.r),
-                      border:
-                          Border.all(color: AppColors.cardBorder, width: 1.w),
-                    ),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.receipt_long_rounded,
-                          color: AppColors.textMuted,
-                          size: 36.sp,
+                          ],
                         ),
                         SizedBox(height: 12.h),
-                        Text(
-                          'No transactions this month',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w600,
+
+                        // Today's Transactions List
+                        if (todayTxs.isEmpty)
+                          Container(
+                            width: double.infinity,
+                            margin: EdgeInsets.symmetric(vertical: 8.h),
+                            padding: EdgeInsets.symmetric(vertical: 32.h),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(18.r),
+                              border: Border.all(color: AppColors.cardBorder, width: 1.w),
+                            ),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.receipt_long_rounded,
+                                  color: AppColors.textMuted,
+                                  size: 36.sp,
+                                ),
+                                SizedBox(height: 12.h),
+                                Text(
+                                  'No transactions logged today',
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  'Tap + to log your first one',
+                                  style: TextStyle(
+                                    color: AppColors.textMuted,
+                                    fontSize: 12.sp,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          ListView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: todayTxs.length,
+                            itemBuilder: (context, index) {
+                              final tx = todayTxs[index];
+                              return TransactionTile(
+                                transaction: tx,
+                                onTap: () => TransactionDetailsModal.show(context, tx),
+                              )
+                                  .animate()
+                                  .fadeIn(
+                                      duration: 320.ms, delay: (80 + index * 40).ms)
+                                  .slideY(
+                                      begin: 0.08,
+                                      end: 0,
+                                      duration: 320.ms,
+                                      curve: Curves.easeOutCubic);
+                            },
                           ),
-                        ),
-                        SizedBox(height: 4.h),
-                        Text(
-                          'Tap + to log your first one',
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 12.sp,
-                          ),
-                        ),
                       ],
-                    ),
-                  )
-                else
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: txState.confirmedTransactions.length > 6
-                        ? 6
-                        : txState.confirmedTransactions.length,
-                    itemBuilder: (context, index) {
-                      final tx = txState.confirmedTransactions[index];
-                      return TransactionTile(
-                        transaction: tx,
-                        onTap: () => TransactionDetailsModal.show(context, tx),
-                      )
-                          .animate()
-                          .fadeIn(
-                              duration: 320.ms, delay: (80 + index * 40).ms)
-                          .slideY(
-                              begin: 0.08,
-                              end: 0,
-                              duration: 320.ms,
-                              curve: Curves.easeOutCubic);
-                    },
-                  ),
+                    );
+                  },
+                ),
                 SizedBox(height: 110.h + MediaQuery.of(context).padding.bottom),
               ],
             ),

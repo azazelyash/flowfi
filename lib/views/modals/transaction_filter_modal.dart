@@ -102,7 +102,10 @@ class TransactionFilterModal extends HookConsumerWidget {
         left: 20.w,
         right: 20.w,
         top: 20.h,
-        bottom: 20.h + MediaQuery.of(context).padding.bottom,
+        bottom: 28.h +
+            (MediaQuery.of(context).viewPadding.bottom > 0
+                ? MediaQuery.of(context).viewPadding.bottom
+                : 12.h),
       ),
       decoration: BoxDecoration(
         color: AppColors.background,

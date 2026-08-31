@@ -281,7 +281,10 @@ class CategoryTransactionsScreen extends HookConsumerWidget {
                       padding: EdgeInsets.only(
                         left: 20.w,
                         right: 20.w,
-                        bottom: 24.h + MediaQuery.of(context).padding.bottom,
+                        bottom: 28.h +
+                            (MediaQuery.of(context).viewPadding.bottom > 0
+                                ? MediaQuery.of(context).viewPadding.bottom
+                                : 12.h),
                       ),
                       itemCount: catTxs.length,
                       itemBuilder: (context, idx) {

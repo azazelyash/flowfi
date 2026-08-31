@@ -32,8 +32,10 @@ class AvatarPickerModal extends HookConsumerWidget {
         right: 20.w,
         top: 16.h,
         bottom: MediaQuery.of(context).viewInsets.bottom +
-            MediaQuery.of(context).padding.bottom +
-            24.h,
+            (MediaQuery.of(context).viewPadding.bottom > 0
+                ? MediaQuery.of(context).viewPadding.bottom
+                : 12.h) +
+            28.h,
       ),
       decoration: BoxDecoration(
         color: AppColors.background,

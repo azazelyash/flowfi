@@ -5,10 +5,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../controllers/audio_controller.dart';
 import '../../controllers/category_controller.dart';
 import '../../controllers/currency_controller.dart';
+import '../../controllers/daily_cap_controller.dart';
 import '../../controllers/notification_preferences_controller.dart';
 import '../../controllers/profile_controller.dart';
 import '../../controllers/security_controller.dart';
@@ -16,9 +18,8 @@ import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../services/backup_service.dart';
-import '../../services/notification_service.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../modals/avatar_picker_modal.dart';
+import '../modals/daily_cap_modal.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_currency_picker_modal.dart';
 import '../widgets/custom_toast.dart';
@@ -35,6 +36,8 @@ class SettingsScreen extends HookConsumerWidget {
     final audioState = ref.watch(audioControllerProvider);
     final securityState = ref.watch(securityControllerProvider);
     final notifPrefs = ref.watch(notificationPreferencesProvider);
+    final dailyCap = ref.watch(dailyCapProvider);
+    final currencySymbol = ref.watch(currencySymbolProvider);
 
     final appVersionState = useState<String>('1.0.0');
 
@@ -54,23 +57,32 @@ class SettingsScreen extends HookConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Settings & Profile',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 22.sp,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              SizedBox(height: 2.h),
-              Text(
-                'Data control, security and app preferences',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12.sp,
-                ),
-              ),
+              // Header Title & Subtitle
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Settings & Profile',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 22.sp,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    'Data control, security and app preferences',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.sp,
+                    ),
+                  ),
+                ],
+              )
+                  .animate()
+                  .fadeIn(duration: 300.ms)
+                  .slideY(begin: 0.08, end: 0, duration: 300.ms, curve: Curves.easeOutCubic),
 
               SizedBox(height: 20.h),
 
@@ -142,282 +154,344 @@ class SettingsScreen extends HookConsumerWidget {
                 ),
               )
                   .animate()
-                  .fadeIn(duration: 350.ms)
+                  .fadeIn(duration: 350.ms, delay: 60.ms)
                   .slideY(begin: 0.08, end: 0, duration: 350.ms, curve: Curves.easeOutCubic),
 
               SizedBox(height: 24.h),
 
               // Section 1: Security & Biometrics
-              _SectionHeader(title: 'SECURITY & PRIVACY'),
-              SizedBox(height: 10.h),
-              _SettingTile(
-                icon: Icons.fingerprint_rounded,
-                title: 'Biometric / Passcode Lock',
-                subtitle: securityState.canCheckBiometrics
-                    ? 'Require FaceID / Fingerprint / PIN to open'
-                    : 'Device biometrics unavailable',
-                trailing: Switch.adaptive(
-                  value: securityState.isBiometricEnabled,
-                  activeColor: AppColors.incomeGreen,
-                  onChanged: (val) {
-                    ref.read(securityControllerProvider.notifier).toggleBiometrics(val);
-                  },
-                ),
-              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SectionHeader(title: 'SECURITY & PRIVACY'),
+                  SizedBox(height: 10.h),
+                  _SettingTile(
+                    icon: Icons.fingerprint_rounded,
+                    title: 'Biometric / Passcode Lock',
+                    subtitle: securityState.canCheckBiometrics
+                        ? 'Require FaceID / Fingerprint / PIN to open'
+                        : 'Device biometrics unavailable',
+                    trailing: Switch.adaptive(
+                      value: securityState.isBiometricEnabled,
+                      activeColor: AppColors.incomeGreen,
+                      onChanged: (val) {
+                        ref.read(securityControllerProvider.notifier).toggleBiometrics(val);
+                      },
+                    ),
+                  ),
+                ],
+              )
+                  .animate()
+                  .fadeIn(duration: 380.ms, delay: 120.ms)
+                  .slideY(begin: 0.08, end: 0, duration: 380.ms, curve: Curves.easeOutCubic),
 
               SizedBox(height: 20.h),
 
               // Section 2: Preferences
-              _SectionHeader(title: 'PREFERENCES'),
-              SizedBox(height: 10.h),
-              _SettingTile(
-                icon: Icons.monetization_on_rounded,
-                title: 'Primary Currency',
-                subtitle: '${ref.watch(currencyControllerProvider).symbol} (${ref.watch(currencyControllerProvider).code}) • Tap to change',
-                onTap: () => CustomCurrencyPickerModal.show(context),
-              ),
-              SizedBox(height: 8.h),
-              _SettingTile(
-                icon: Icons.volume_up_rounded,
-                title: 'Audio Chime Feedback',
-                subtitle: 'Play subtle sound when logging transactions',
-                trailing: Switch.adaptive(
-                  value: audioState.isEnabled,
-                  activeColor: AppColors.incomeGreen,
-                  onChanged: (val) {
-                    ref.read(audioControllerProvider.notifier).toggleAudio(val);
-                  },
-                ),
-              ),
-              SizedBox(height: 8.h),
-              _SettingTile(
-                icon: Icons.widgets_rounded,
-                title: 'Home Screen Widget',
-                subtitle: 'View today\'s spent & 1-tap add expense from phone home screen',
-                onTap: () {
-                  CustomToast.show(
-                    context,
-                    message: 'Long-press home screen > Widgets > Select Flowfi!',
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SectionHeader(title: 'PREFERENCES'),
+                  SizedBox(height: 10.h),
+                  _SettingTile(
+                    icon: Icons.monetization_on_rounded,
+                    title: 'Primary Currency',
+                    subtitle: '${ref.watch(currencyControllerProvider).symbol} (${ref.watch(currencyControllerProvider).code}) • Tap to change',
+                    onTap: () => CustomCurrencyPickerModal.show(context),
+                  ),
+                  SizedBox(height: 8.h),
+                  _SettingTile(
+                    icon: Icons.volume_up_rounded,
+                    title: 'Audio Chime Feedback',
+                    subtitle: 'Play subtle sound when logging transactions',
+                    trailing: Switch.adaptive(
+                      value: audioState.isEnabled,
+                      activeColor: AppColors.incomeGreen,
+                      onChanged: (val) {
+                        ref.read(audioControllerProvider.notifier).toggleAudio(val);
+                      },
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  _SettingTile(
                     icon: Icons.widgets_rounded,
-                  );
-                },
-              ),
+                    title: 'Home Screen Widget',
+                    subtitle: 'View today\'s spent & 1-tap add expense from phone home screen',
+                    onTap: () {
+                      CustomToast.show(
+                        context,
+                        message: 'Long-press home screen > Widgets > Select Flowfi!',
+                        icon: Icons.widgets_rounded,
+                      );
+                    },
+                  ),
+                  SizedBox(height: 8.h),
+                  _SettingTile(
+                    icon: Icons.shield_outlined,
+                    iconColor: dailyCap > 0 ? AppColors.accentGreen : AppColors.textSecondary,
+                    title: 'Daily Spending Cap',
+                    subtitle: dailyCap > 0
+                        ? '$currencySymbol${dailyCap.toStringAsFixed(0)} / day cap set • Tap to modify'
+                        : 'Not set • Alert & red widget text when cap exceeded',
+                    onTap: () => DailyCapModal.show(
+                      context,
+                      currentCap: dailyCap,
+                      currencySymbol: currencySymbol,
+                    ),
+                  ),
+                ],
+              )
+                  .animate()
+                  .fadeIn(duration: 400.ms, delay: 180.ms)
+                  .slideY(begin: 0.08, end: 0, duration: 400.ms, curve: Curves.easeOutCubic),
 
               SizedBox(height: 20.h),
 
               // Section 3: SMS & Notifications
-              _SectionHeader(title: 'SMS & NOTIFICATIONS'),
-              SizedBox(height: 10.h),
-              _SettingTile(
-                icon: Icons.sms_rounded,
-                title: 'Auto-Detect Bank SMS',
-                subtitle: 'Auto-parse debit & credit SMS into pending drafts',
-                trailing: Switch.adaptive(
-                  value: notifPrefs.isAutoSmsEnabled,
-                  activeColor: AppColors.incomeGreen,
-                  onChanged: (val) async {
-                    final success = await ref
-                        .read(notificationPreferencesProvider.notifier)
-                        .toggleAutoSms(val);
-                    if (context.mounted) {
-                      CustomToast.show(
-                        context,
-                        message: success
-                            ? 'Auto bank SMS detection enabled'
-                            : 'SMS permission is required to auto-detect bank SMS',
-                        icon: success
-                            ? Icons.sms_rounded
-                            : Icons.cancel_rounded,
-                      );
-                    }
-                  },
-                ),
-              ),
-              SizedBox(height: 8.h),
-              _SettingTile(
-                icon: Icons.notifications_active_rounded,
-                title: 'Daily 9:00 PM Reminder',
-                subtitle: 'Send end-of-day notification to record spending',
-                trailing: Switch.adaptive(
-                  value: notifPrefs.isDailyReminderEnabled,
-                  activeColor: AppColors.incomeGreen,
-                  onChanged: (val) async {
-                    final success = await ref
-                        .read(notificationPreferencesProvider.notifier)
-                        .toggleDailyReminder(val);
-                    if (context.mounted) {
-                      CustomToast.show(
-                        context,
-                        message: success
-                            ? 'Daily 9:00 PM reminder enabled'
-                            : 'Notification permission is required for reminders',
-                        icon: success
-                            ? Icons.notifications_active_rounded
-                            : Icons.notifications_off_rounded,
-                      );
-                    }
-                  },
-                ),
-              ),
-              SizedBox(height: 8.h),
-              _SettingTile(
-                icon: Icons.manage_search_rounded,
-                title: 'Scan Bank SMS Now',
-                subtitle: 'Scan inbox manually to import any unlogged bank SMS',
-                onTap: () async {
-                  final count = await ref
-                      .read(transactionControllerProvider.notifier)
-                      .scanSmsDrafts(
-                        categories: ref.read(categoryControllerProvider),
-                        currencySymbol: ref.read(currencySymbolProvider),
-                      );
-                  if (context.mounted) {
-                    if (count == null) {
-                      CustomToast.show(
-                        context,
-                        message: 'SMS permission is required to scan inbox',
-                        icon: Icons.cancel_rounded,
-                        iconColor: AppColors.expenseRed,
-                      );
-                    } else {
-                      CustomToast.show(
-                        context,
-                        message: count > 0
-                            ? 'Discovered $count new SMS expense drafts!'
-                            : 'No new bank SMS transactions found',
-                        icon: count > 0
-                            ? Icons.mark_email_unread_rounded
-                            : Icons.check_circle_outline_rounded,
-                        iconColor: count > 0
-                            ? AppColors.accentGreen
-                            : AppColors.textSecondary,
-                      );
-                    }
-                  }
-                },
-              ),
-              SizedBox(height: 8.h),
-              _SettingTile(
-                icon: Icons.mark_email_unread_rounded,
-                title: 'Pending SMS Drafts (${ref.watch(transactionControllerProvider).draftTransactions.length})',
-                subtitle: 'Review & approve auto-detected bank SMS drafts',
-                onTap: () => DraftTransactionsScreen.navigate(context),
-              ),
-
-              SizedBox(height: 20.h),
-
-              // Section 3: Data & Offline Backup
-              _SectionHeader(title: 'DATA & BACKUP'),
-              SizedBox(height: 10.h),
-              _SettingTile(
-                icon: Icons.upload_file_rounded,
-                title: 'Export JSON Backup Snapshot',
-                subtitle: 'Full offline snapshot of your transactions & categories',
-                onTap: () async {
-                  final path = await BackupService.exportBackupJson();
-                  if (path != null && context.mounted) {
-                    CustomToast.show(
-                      context,
-                      message: 'Backup snapshot ready for sharing!',
-                      icon: Icons.check_circle_rounded,
-                    );
-                  }
-                },
-              ),
-              SizedBox(height: 8.h),
-              _SettingTile(
-                icon: Icons.download_rounded,
-                title: 'Import JSON Backup Snapshot',
-                subtitle: 'Restore database from a saved snapshot file',
-                onTap: () async {
-                  final success = await BackupService.importBackupJson();
-                  if (context.mounted) {
-                    CustomToast.show(
-                      context,
-                      message: success
-                          ? 'Database snapshot restored successfully!'
-                          : 'Import cancelled or failed',
-                      icon: success
-                          ? Icons.check_circle_rounded
-                          : Icons.error_outline_rounded,
-                      iconColor: success ? AppColors.accentGreen : AppColors.expenseRed,
-                    );
-                  }
-                },
-              ),
-              SizedBox(height: 8.h),
-              _SettingTile(
-                icon: Icons.table_chart_rounded,
-                title: 'Export CSV Report',
-                subtitle: 'Generate spreadsheet report for Excel or Sheets',
-                onTap: () async {
-                  await BackupService.exportCsvReport();
-                },
-              ),
-
-              SizedBox(height: 20.h),
-
-              // Support & Feedback Section
-              _SectionHeader(title: 'SUPPORT & FEEDBACK'),
-              SizedBox(height: 10.h),
-              _SettingTile(
-                icon: Icons.bug_report_rounded,
-                iconColor: AppColors.expenseRed,
-                title: 'Report a Problem',
-                subtitle: 'Mail feedback or issues to azazel.yash@gmail.com',
-                onTap: () async {
-                  final emailUri = Uri(
-                    scheme: 'mailto',
-                    path: 'azazel.yash@gmail.com',
-                    queryParameters: {
-                      'subject': 'Flowfi Issue Report / Feedback',
-                      'body': 'Hi Yash,\n\nI encountered an issue or have feedback regarding Flowfi:\n\n',
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SectionHeader(title: 'SMS & NOTIFICATIONS'),
+                  SizedBox(height: 10.h),
+                  _SettingTile(
+                    icon: Icons.sms_rounded,
+                    title: 'Auto-Detect Bank SMS',
+                    subtitle: 'Auto-parse debit & credit SMS into pending drafts',
+                    trailing: Switch.adaptive(
+                      value: notifPrefs.isAutoSmsEnabled,
+                      activeColor: AppColors.incomeGreen,
+                      onChanged: (val) async {
+                        final success = await ref
+                            .read(notificationPreferencesProvider.notifier)
+                            .toggleAutoSms(val);
+                        if (context.mounted) {
+                          CustomToast.show(
+                            context,
+                            message: success
+                                ? 'Auto bank SMS detection enabled'
+                                : 'SMS permission is required to auto-detect bank SMS',
+                            icon: success
+                                ? Icons.sms_rounded
+                                : Icons.cancel_rounded,
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  _SettingTile(
+                    icon: Icons.notifications_active_rounded,
+                    title: 'Daily 9:00 PM Reminder',
+                    subtitle: 'Send end-of-day notification to record spending',
+                    trailing: Switch.adaptive(
+                      value: notifPrefs.isDailyReminderEnabled,
+                      activeColor: AppColors.incomeGreen,
+                      onChanged: (val) async {
+                        final success = await ref
+                            .read(notificationPreferencesProvider.notifier)
+                            .toggleDailyReminder(val);
+                        if (context.mounted) {
+                          CustomToast.show(
+                            context,
+                            message: success
+                                ? 'Daily 9:00 PM reminder enabled'
+                                : 'Notification permission is required for reminders',
+                            icon: success
+                                ? Icons.notifications_active_rounded
+                                : Icons.notifications_off_rounded,
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  _SettingTile(
+                    icon: Icons.manage_search_rounded,
+                    title: 'Scan Bank SMS Now',
+                    subtitle: 'Scan inbox manually to import any unlogged bank SMS',
+                    onTap: () async {
+                      final count = await ref
+                          .read(transactionControllerProvider.notifier)
+                          .scanSmsDrafts(
+                            categories: ref.read(categoryControllerProvider),
+                            currencySymbol: ref.read(currencySymbolProvider),
+                          );
+                      if (context.mounted) {
+                        if (count == null) {
+                          CustomToast.show(
+                            context,
+                            message: 'SMS permission is required to scan inbox',
+                            icon: Icons.cancel_rounded,
+                            iconColor: AppColors.expenseRed,
+                          );
+                        } else {
+                          CustomToast.show(
+                            context,
+                            message: count > 0
+                                ? 'Discovered $count new SMS expense drafts!'
+                                : 'No new bank SMS transactions found',
+                            icon: count > 0
+                                ? Icons.mark_email_unread_rounded
+                                : Icons.check_circle_outline_rounded,
+                            iconColor: count > 0
+                                ? AppColors.accentGreen
+                                : AppColors.textSecondary,
+                          );
+                        }
+                      }
                     },
-                  );
-                  try {
-                    final launched = await launchUrl(
-                      emailUri,
-                      mode: LaunchMode.externalApplication,
-                    );
-                    if (!launched && context.mounted) {
-                      CustomToast.show(
-                        context,
-                        message: 'Contact email: azazel.yash@gmail.com',
-                        icon: Icons.email_rounded,
-                      );
-                    }
-                  } catch (_) {
-                    if (context.mounted) {
-                      CustomToast.show(
-                        context,
-                        message: 'Contact email: azazel.yash@gmail.com',
-                        icon: Icons.email_rounded,
-                      );
-                    }
-                  }
-                },
-              ),
+                  ),
+                  SizedBox(height: 8.h),
+                  _SettingTile(
+                    icon: Icons.mark_email_unread_rounded,
+                    title: 'Pending SMS Drafts (${ref.watch(transactionControllerProvider).draftTransactions.length})',
+                    subtitle: 'Review & approve auto-detected bank SMS drafts',
+                    onTap: () => DraftTransactionsScreen.navigate(context),
+                  ),
+                ],
+              )
+                  .animate()
+                  .fadeIn(duration: 420.ms, delay: 240.ms)
+                  .slideY(begin: 0.08, end: 0, duration: 420.ms, curve: Curves.easeOutCubic),
 
               SizedBox(height: 20.h),
 
-              // Legal & Privacy Section
-              _SectionHeader(title: 'LEGAL & PRIVACY'),
-              SizedBox(height: 10.h),
-              _SettingTile(
-                icon: Icons.shield_rounded,
-                iconColor: AppColors.incomeGreen,
-                title: 'Privacy Policy',
-                subtitle: '100% offline data handling & privacy commitments',
-                onTap: () => PrivacyPolicyScreen.navigate(context),
-              ),
-              SizedBox(height: 8.h),
-              _SettingTile(
-                icon: Icons.gavel_rounded,
-                iconColor: AppColors.primaryMint,
-                title: 'Terms & Conditions',
-                subtitle: 'User license, financial disclaimers & usage rules',
-                onTap: () => TermsAndConditionsScreen.navigate(context),
-              ),
+              // Section 4: Data & Offline Backup
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SectionHeader(title: 'DATA & BACKUP'),
+                  SizedBox(height: 10.h),
+                  _SettingTile(
+                    icon: Icons.upload_file_rounded,
+                    title: 'Export JSON Backup Snapshot',
+                    subtitle: 'Full offline snapshot of your transactions & categories',
+                    onTap: () async {
+                      final path = await BackupService.exportBackupJson();
+                      if (path != null && context.mounted) {
+                        CustomToast.show(
+                          context,
+                          message: 'Backup snapshot ready for sharing!',
+                          icon: Icons.check_circle_rounded,
+                        );
+                      }
+                    },
+                  ),
+                  SizedBox(height: 8.h),
+                  _SettingTile(
+                    icon: Icons.download_rounded,
+                    title: 'Import JSON Backup Snapshot',
+                    subtitle: 'Restore database from a saved snapshot file',
+                    onTap: () async {
+                      final success = await BackupService.importBackupJson();
+                      if (context.mounted) {
+                        CustomToast.show(
+                          context,
+                          message: success
+                              ? 'Database snapshot restored successfully!'
+                              : 'Import cancelled or failed',
+                          icon: success
+                              ? Icons.check_circle_rounded
+                              : Icons.error_outline_rounded,
+                          iconColor: success ? AppColors.accentGreen : AppColors.expenseRed,
+                        );
+                      }
+                    },
+                  ),
+                  SizedBox(height: 8.h),
+                  _SettingTile(
+                    icon: Icons.table_chart_rounded,
+                    title: 'Export CSV Report',
+                    subtitle: 'Generate spreadsheet report for Excel or Sheets',
+                    onTap: () async {
+                      await BackupService.exportCsvReport();
+                    },
+                  ),
+                ],
+              )
+                  .animate()
+                  .fadeIn(duration: 440.ms, delay: 300.ms)
+                  .slideY(begin: 0.08, end: 0, duration: 440.ms, curve: Curves.easeOutCubic),
+
+              SizedBox(height: 20.h),
+
+              // Section 5: Support & Feedback
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SectionHeader(title: 'SUPPORT & FEEDBACK'),
+                  SizedBox(height: 10.h),
+                  _SettingTile(
+                    icon: Icons.bug_report_rounded,
+                    iconColor: AppColors.expenseRed,
+                    title: 'Report a Problem',
+                    subtitle: 'Mail feedback or issues to azazel.yash@gmail.com',
+                    onTap: () async {
+                      final emailUri = Uri(
+                        scheme: 'mailto',
+                        path: 'azazel.yash@gmail.com',
+                        queryParameters: {
+                          'subject': 'Flowfi Issue Report / Feedback',
+                          'body': 'Hi Yash,\n\nI encountered an issue or have feedback regarding Flowfi:\n\n',
+                        },
+                      );
+                      try {
+                        final launched = await launchUrl(
+                          emailUri,
+                          mode: LaunchMode.externalApplication,
+                        );
+                        if (!launched && context.mounted) {
+                          CustomToast.show(
+                            context,
+                            message: 'Contact email: azazel.yash@gmail.com',
+                            icon: Icons.email_rounded,
+                          );
+                        }
+                      } catch (_) {
+                        if (context.mounted) {
+                          CustomToast.show(
+                            context,
+                            message: 'Contact email: azazel.yash@gmail.com',
+                            icon: Icons.email_rounded,
+                          );
+                        }
+                      }
+                    },
+                  ),
+                ],
+              )
+                  .animate()
+                  .fadeIn(duration: 460.ms, delay: 360.ms)
+                  .slideY(begin: 0.08, end: 0, duration: 460.ms, curve: Curves.easeOutCubic),
+
+              SizedBox(height: 20.h),
+
+              // Section 6: Legal & Privacy
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SectionHeader(title: 'LEGAL & PRIVACY'),
+                  SizedBox(height: 10.h),
+                  _SettingTile(
+                    icon: Icons.shield_rounded,
+                    iconColor: AppColors.incomeGreen,
+                    title: 'Privacy Policy',
+                    subtitle: '100% offline data handling & privacy commitments',
+                    onTap: () => PrivacyPolicyScreen.navigate(context),
+                  ),
+                  SizedBox(height: 8.h),
+                  _SettingTile(
+                    icon: Icons.gavel_rounded,
+                    iconColor: AppColors.primaryMint,
+                    title: 'Terms & Conditions',
+                    subtitle: 'User license, financial disclaimers & usage rules',
+                    onTap: () => TermsAndConditionsScreen.navigate(context),
+                  ),
+                ],
+              )
+                  .animate()
+                  .fadeIn(duration: 480.ms, delay: 400.ms)
+                  .slideY(begin: 0.08, end: 0, duration: 480.ms, curve: Curves.easeOutCubic),
 
               SizedBox(height: 32.h),
 
@@ -457,7 +531,10 @@ class SettingsScreen extends HookConsumerWidget {
                     ),
                   ],
                 ),
-              ),
+              )
+                  .animate()
+                  .fadeIn(duration: 500.ms, delay: 440.ms)
+                  .slideY(begin: 0.08, end: 0, duration: 500.ms, curve: Curves.easeOutCubic),
 
               SizedBox(height: 110.h + MediaQuery.of(context).padding.bottom),
             ],

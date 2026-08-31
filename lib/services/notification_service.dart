@@ -104,6 +104,35 @@ class NotificationService {
     );
   }
 
+  static Future<void> showDailyCapExceededNotification({
+    required double spent,
+    required double limit,
+    required String currencySymbol,
+  }) async {
+    const androidDetails = AndroidNotificationDetails(
+      'flowfi_daily_cap_alerts',
+      'Daily Spending Cap Alerts',
+      channelDescription: 'Alerts when overall daily spending limit is exceeded',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+
+    const iosDetails = DarwinNotificationDetails();
+
+    const details = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+    );
+
+    await _notifications.show(
+      id: 9999,
+      title: '🚨 Daily Spending Cap Exceeded!',
+      body:
+          'You spent $currencySymbol${spent.toStringAsFixed(0)} today, exceeding your set daily limit of $currencySymbol${limit.toStringAsFixed(0)}.',
+      notificationDetails: details,
+    );
+  }
+
   static const int dailyReminderHour = 21; // 9:00 PM
   static const int dailyReminderMinute = 0; // 00 minutes
 
