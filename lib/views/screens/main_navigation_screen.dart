@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:home_widget/home_widget.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../modals/add_transaction_modal.dart';
 import '../widgets/bouncy_pressable.dart';
@@ -18,6 +20,22 @@ class MainNavigationScreen extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final currentIndexState = useState<int>(0);
+
+    useEffect(() {
+      HomeWidget.initiallyLaunchedFromHomeWidget().then((uri) {
+        if (uri != null && uri.host == 'add_transaction' && context.mounted) {
+          AddTransactionModal.show(context);
+        }
+      });
+
+      final sub = HomeWidget.widgetClicked.listen((uri) {
+        if (uri != null && uri.host == 'add_transaction' && context.mounted) {
+          AddTransactionModal.show(context);
+        }
+      });
+
+      return sub.cancel;
+    }, const []);
 
     final screens = const [
       DashboardScreen(),

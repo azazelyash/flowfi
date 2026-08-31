@@ -189,6 +189,19 @@ class SettingsScreen extends HookConsumerWidget {
                   },
                 ),
               ),
+              SizedBox(height: 8.h),
+              _SettingTile(
+                icon: Icons.widgets_rounded,
+                title: 'Home Screen Widget',
+                subtitle: 'View today\'s spent & 1-tap add expense from phone home screen',
+                onTap: () {
+                  CustomToast.show(
+                    context,
+                    message: 'Long-press home screen > Widgets > Select Flowfi!',
+                    icon: Icons.widgets_rounded,
+                  );
+                },
+              ),
 
               SizedBox(height: 20.h),
 

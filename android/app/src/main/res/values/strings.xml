@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Flowfi</string>
+    <string name="widget_description">Track Today\'s Spent, top expense category, and pending SMS drafts at a glance.</string>
+</resources>

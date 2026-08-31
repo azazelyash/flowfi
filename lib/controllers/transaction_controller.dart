@@ -9,6 +9,10 @@ import '../data/repositories/transaction_repository.dart';
 import '../services/notification_service.dart';
 import '../services/sms_service.dart';
 
+import 'category_controller.dart';
+import 'currency_controller.dart';
+import '../services/home_widget_service.dart';
+
 final transactionRepositoryProvider = Provider<ITransactionRepository>((ref) {
   return TransactionRepository(const LocalDataSource());
 });
@@ -52,8 +56,9 @@ class TransactionState {
 
 class TransactionController extends StateNotifier<TransactionState> {
   final ITransactionRepository _repository;
+  final Ref _ref;
 
-  TransactionController(this._repository)
+  TransactionController(this._repository, this._ref)
       : super(TransactionState(selectedMonth: DateTime.now(), transactions: [])) {
     loadMonthTransactions(state.selectedMonth);
   }
@@ -67,6 +72,22 @@ class TransactionController extends StateNotifier<TransactionState> {
       allTransactionsList: all,
       isLoading: false,
     );
+    _syncHomeWidget();
+  }
+
+  void _syncHomeWidget() {
+    try {
+      final categories = _ref.read(categoryControllerProvider);
+      final symbol = _ref.read(currencySymbolProvider);
+      final pendingCount = state.draftTransactions.length;
+
+      HomeWidgetService.updateWidgetData(
+        transactions: state.allTransactionsList,
+        categories: categories,
+        currencySymbol: symbol,
+        pendingDraftCount: pendingCount,
+      );
+    } catch (_) {}
   }
 
   Future<void> refreshTransactions() async {
@@ -133,5 +154,5 @@ class TransactionController extends StateNotifier<TransactionState> {
 final transactionControllerProvider =
     StateNotifierProvider<TransactionController, TransactionState>((ref) {
   final repo = ref.watch(transactionRepositoryProvider);
-  return TransactionController(repo);
+  return TransactionController(repo, ref);
 });
