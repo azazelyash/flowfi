@@ -204,6 +204,7 @@ class DashboardScreen extends HookConsumerWidget {
                 // Transactions List
                 if (txState.confirmedTransactions.isEmpty)
                   Container(
+                    width: double.infinity,
                     margin: EdgeInsets.symmetric(vertical: 8.h),
                     padding: EdgeInsets.symmetric(vertical: 32.h),
                     decoration: BoxDecoration(

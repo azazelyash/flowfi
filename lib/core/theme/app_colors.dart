@@ -7,8 +7,10 @@ class AppColors {
   static const Color surface = Color(0xFF151D2A);
   static const Color cardBorder = Color(0xFF222E42);
 
-  // Primary accent — Cyber Mint. Use ONLY for income amounts and the center FAB.
-  static const Color incomeGreen = Color(0xFF00F5A0);
+  // Primary accent — Cyber Mint. Used for primary FAB and brand accents.
+  static const Color primaryMint = Color(0xFF00F5A0);
+  // Income accent — Distinct Emerald Jade (separate from primary Cyber Mint).
+  static const Color incomeGreen = Color(0xFF10B981);
   // Secondary accent — Emerald. Use for active icons, badges, borders, chips, selection states.
   static const Color accentGreen = Color(0xFF34D399);
 

@@ -278,7 +278,7 @@ class _LimitDialog extends HookWidget {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
             decoration: BoxDecoration(
-              color: AppColors.incomeGreen,
+              color: AppColors.primaryMint,
               borderRadius: BorderRadius.circular(10.r),
             ),
             child: Text(

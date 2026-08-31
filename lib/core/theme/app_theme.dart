@@ -56,7 +56,7 @@ class AppTheme {
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.background,
       colorScheme: const ColorScheme.dark(
-        primary: AppColors.incomeGreen,
+        primary: AppColors.primaryMint,
         secondary: AppColors.expenseRed,
         tertiary: AppColors.savingsIndigo,
         surface: AppColors.surface,

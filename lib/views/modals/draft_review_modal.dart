@@ -314,11 +314,11 @@ class DraftReviewModal extends HookConsumerWidget {
                     height: 48.h,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: AppColors.incomeGreen,
+                      color: AppColors.primaryMint,
                       borderRadius: BorderRadius.circular(14.r),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.incomeGreen.withOpacity(0.3),
+                          color: AppColors.primaryMint.withOpacity(0.3),
                           blurRadius: 12.r,
                           offset: Offset(0, 3.h),
                         ),

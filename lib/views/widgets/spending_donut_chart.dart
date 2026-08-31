@@ -52,13 +52,9 @@ class SpendingDonutChart extends HookConsumerWidget {
       return PieChartSectionData(
         color: Color(category.colorHex),
         value: value,
-        title: totalSpent > 0 ? '${((value / totalSpent) * 100).toStringAsFixed(0)}%' : '',
-        radius: 40.r,
-        titleStyle: TextStyle(
-          fontSize: 11.sp,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
+        showTitle: false,
+        title: '',
+        radius: 36.r,
       );
     }).toList();
 

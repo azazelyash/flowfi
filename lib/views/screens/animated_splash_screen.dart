@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../../core/constants/app_assets.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/datasources/hive_service.dart';
 import 'main_navigation_screen.dart';
@@ -15,7 +17,7 @@ class AnimatedSplashScreen extends HookWidget {
   @override
   Widget build(BuildContext context) {
     useEffect(() {
-      Future.delayed(const Duration(milliseconds: 1800), () {
+      Future.delayed(const Duration(milliseconds: 1900), () {
         if (!context.mounted) return;
         final box = Hive.box(HiveService.settingsBoxName);
         final completed =
@@ -42,74 +44,44 @@ class AnimatedSplashScreen extends HookWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Glowing Logo Badge
-            Container(
-              width: 90.r,
-              height: 90.r,
-              decoration: BoxDecoration(
-                color: AppColors.incomeGreen.withOpacity(0.15),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.incomeGreen.withOpacity(0.4),
-                  width: 1.5.w,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.incomeGreen.withOpacity(0.3),
-                    blurRadius: 24.r,
-                    spreadRadius: 2.r,
-                  ),
-                ],
-              ),
-              child: Icon(
-                Icons.account_balance_wallet_rounded,
-                color: AppColors.incomeGreen,
-                size: 46.sp,
+            // Clean Logo (No green halo or background circle)
+            SizedBox(
+              width: 150.w,
+              height: 54.h,
+              child: SvgPicture.asset(
+                AppAssets.flowfiLogo,
+                fit: BoxFit.contain,
               ),
             )
                 .animate()
                 .scale(
-                  duration: 600.ms,
-                  curve: Curves.easeOutBack,
-                  begin: const Offset(0.5, 0.5),
+                  duration: 650.ms,
+                  curve: Curves.easeOutCubic,
+                  begin: const Offset(0.92, 0.92),
                   end: const Offset(1.0, 1.0),
                 )
-                .fadeIn(duration: 500.ms),
-
-            SizedBox(height: 24.h),
-
-            // Flowfi Brand Title
-            Text(
-              'Flowfi',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 32.sp,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -1.0,
-              ),
-            )
-                .animate()
                 .slideY(
-                  begin: 0.2,
-                  end: 0,
-                  duration: 500.ms,
+                  duration: 650.ms,
                   curve: Curves.easeOutCubic,
+                  begin: 0.05,
+                  end: 0,
                 )
-                .fadeIn(duration: 500.ms, delay: 150.ms),
+                .fadeIn(duration: 600.ms),
 
-            SizedBox(height: 6.h),
+            SizedBox(height: 14.h),
 
-            // Tagline
+            // Minimalist Tagline
             Text(
               'Offline-First Cashflow & Expense Tracker',
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.textSecondary.withOpacity(0.8),
                 fontSize: 12.sp,
-                letterSpacing: 0.4,
+                letterSpacing: 0.5,
+                fontWeight: FontWeight.w400,
               ),
             )
                 .animate()
-                .fadeIn(duration: 500.ms, delay: 300.ms),
+                .fadeIn(duration: 600.ms, delay: 250.ms),
           ],
         ),
       ),

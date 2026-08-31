@@ -151,7 +151,7 @@ class OnboardingScreen extends HookWidget {
                     height: 8.h,
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppColors.incomeGreen
+                          ? AppColors.primaryMint
                           : AppColors.cardBorder,
                       borderRadius: BorderRadius.circular(4.r),
                     ),
@@ -179,11 +179,11 @@ class OnboardingScreen extends HookWidget {
                   height: 54.h,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppColors.incomeGreen,
+                    color: AppColors.primaryMint,
                     borderRadius: BorderRadius.circular(16.r),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.incomeGreen.withOpacity(0.35),
+                        color: AppColors.primaryMint.withOpacity(0.35),
                         blurRadius: 16.r,
                         offset: Offset(0, 4.h),
                       ),

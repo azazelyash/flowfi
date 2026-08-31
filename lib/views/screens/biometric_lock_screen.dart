@@ -98,11 +98,11 @@ class BiometricLockScreen extends HookConsumerWidget {
                   width: double.infinity,
                   height: 52.h,
                   decoration: BoxDecoration(
-                    color: AppColors.incomeGreen,
+                    color: AppColors.primaryMint,
                     borderRadius: BorderRadius.circular(16.r),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.incomeGreen.withOpacity(0.3),
+                        color: AppColors.primaryMint.withOpacity(0.3),
                         blurRadius: 16.r,
                         offset: Offset(0, 4.h),
                       ),

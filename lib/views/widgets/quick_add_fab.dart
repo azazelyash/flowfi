@@ -14,7 +14,7 @@ class QuickAddFab extends StatelessWidget {
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: AppColors.incomeGreen.withOpacity(0.4),
+            color: AppColors.primaryMint.withOpacity(0.4),
             blurRadius: 15.r,
             spreadRadius: 2.r,
           ),
@@ -22,7 +22,7 @@ class QuickAddFab extends StatelessWidget {
       ),
       child: FloatingActionButton(
         onPressed: onPressed,
-        backgroundColor: AppColors.incomeGreen,
+        backgroundColor: AppColors.primaryMint,
         elevation: 0,
         shape: const CircleBorder(),
         child: Icon(
