@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../controllers/category_controller.dart';
+import '../../controllers/currency_controller.dart';
 import '../../controllers/summary_controller.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
@@ -47,7 +48,8 @@ class AnalyticsScreen extends HookConsumerWidget {
       }
     });
 
-    final currencyFormatter = NumberFormat.currency(symbol: '\$', decimalDigits: 0);
+    final currencySymbol = ref.watch(currencySymbolProvider);
+    final currencyFormatter = NumberFormat.currency(symbol: currencySymbol, decimalDigits: 0);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -238,7 +240,7 @@ class AnalyticsScreen extends HookConsumerWidget {
                     child: _StatCard(
                       title: 'PEAK SPEND DAY',
                       value: peakSpend > 0 ? 'Day $peakDay' : 'N/A',
-                      subtitle: peakSpend > 0 ? '\$${peakSpend.toStringAsFixed(0)} spent' : 'Zero spend',
+                      subtitle: peakSpend > 0 ? '$currencySymbol${peakSpend.toStringAsFixed(0)} spent' : 'Zero spend',
                       icon: Icons.show_chart_rounded,
                       iconColor: AppColors.warningYellow,
                     ),
@@ -334,7 +336,7 @@ class AnalyticsScreen extends HookConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text(
-                                    '\$${item.amount.toStringAsFixed(2)}',
+                                    '$currencySymbol${item.amount.toStringAsFixed(2)}',
                                     style: TextStyle(
                                       color: AppColors.textPrimary,
                                       fontSize: 14.sp,

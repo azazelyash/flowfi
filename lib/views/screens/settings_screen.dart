@@ -7,12 +7,16 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../controllers/audio_controller.dart';
+import '../../controllers/currency_controller.dart';
 import '../../controllers/profile_controller.dart';
 import '../../controllers/security_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../services/backup_service.dart';
+import '../modals/avatar_picker_modal.dart';
 import '../widgets/bouncy_pressable.dart';
+import '../widgets/custom_currency_picker_modal.dart';
+import '../widgets/custom_toast.dart';
 
 class SettingsScreen extends HookConsumerWidget {
   const SettingsScreen({super.key});
@@ -113,9 +117,7 @@ class SettingsScreen extends HookConsumerWidget {
                       ),
                     ),
                     BouncyPressable(
-                      onTap: () {
-                        ref.read(profileControllerProvider.notifier).regenerateProfile();
-                      },
+                      onTap: () => AvatarPickerModal.show(context),
                       child: Container(
                         padding: EdgeInsets.all(8.r),
                         decoration: BoxDecoration(
@@ -123,7 +125,7 @@ class SettingsScreen extends HookConsumerWidget {
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.cardBorder, width: 1.w),
                         ),
-                        child: Icon(Icons.refresh_rounded, color: AppColors.accentGreen, size: 18.sp),
+                        child: Icon(Icons.edit_rounded, color: AppColors.accentGreen, size: 18.sp),
                       ),
                     ),
                   ],
@@ -159,6 +161,13 @@ class SettingsScreen extends HookConsumerWidget {
               _SectionHeader(title: 'PREFERENCES'),
               SizedBox(height: 10.h),
               _SettingTile(
+                icon: Icons.monetization_on_rounded,
+                title: 'Primary Currency',
+                subtitle: '${ref.watch(currencyControllerProvider).symbol} (${ref.watch(currencyControllerProvider).code}) • Tap to change',
+                onTap: () => CustomCurrencyPickerModal.show(context),
+              ),
+              SizedBox(height: 8.h),
+              _SettingTile(
                 icon: Icons.volume_up_rounded,
                 title: 'Audio Chime Feedback',
                 subtitle: 'Play subtle sound when logging transactions',
@@ -183,8 +192,10 @@ class SettingsScreen extends HookConsumerWidget {
                 onTap: () async {
                   final path = await BackupService.exportBackupJson();
                   if (path != null && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Backup ready for sharing!')),
+                    CustomToast.show(
+                      context,
+                      message: 'Backup snapshot ready for sharing!',
+                      icon: Icons.check_circle_rounded,
                     );
                   }
                 },
@@ -197,12 +208,15 @@ class SettingsScreen extends HookConsumerWidget {
                 onTap: () async {
                   final success = await BackupService.importBackupJson();
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          success ? 'Data snapshot restored successfully!' : 'Import cancelled or failed',
-                        ),
-                      ),
+                    CustomToast.show(
+                      context,
+                      message: success
+                          ? 'Database snapshot restored successfully!'
+                          : 'Import cancelled or failed',
+                      icon: success
+                          ? Icons.check_circle_rounded
+                          : Icons.error_outline_rounded,
+                      iconColor: success ? AppColors.accentGreen : AppColors.expenseRed,
                     );
                   }
                 },

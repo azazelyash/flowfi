@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../controllers/category_controller.dart';
+import '../../controllers/currency_controller.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/enums.dart';
@@ -175,7 +176,7 @@ class DraftReviewModal extends HookConsumerWidget {
                 ),
                 SizedBox(height: 12.h),
                 Text(
-                  '\$${NumberFormat('#,##0.00').format(draft.amount)}',
+                  '${ref.watch(currencySymbolProvider)}${NumberFormat('#,##0.00').format(draft.amount)}',
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 32.sp,

@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../controllers/budget_controller.dart';
 import '../../controllers/category_controller.dart';
+import '../../controllers/currency_controller.dart';
 import '../../controllers/summary_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/budget_model.dart';
@@ -118,7 +119,7 @@ class CategoriesScreen extends HookConsumerWidget {
                                   ),
                                   SizedBox(height: 2.h),
                                   Text(
-                                    '\$${spent.toStringAsFixed(0)} spent of \$${limit.toStringAsFixed(0)} cap',
+                                    '${ref.watch(currencySymbolProvider)}${spent.toStringAsFixed(0)} spent of ${ref.watch(currencySymbolProvider)}${limit.toStringAsFixed(0)} cap',
                                     style: TextStyle(
                                       color: isOver ? AppColors.expenseRed : AppColors.textSecondary,
                                       fontSize: 11.sp,

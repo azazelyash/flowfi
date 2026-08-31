@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import '../../controllers/audio_controller.dart';
 import '../../controllers/category_controller.dart';
+import '../../controllers/currency_controller.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/enums.dart';
@@ -149,7 +150,7 @@ class AddTransactionModal extends HookConsumerWidget {
           SizedBox(height: 16.h),
           // Amount Display
           Text(
-            '\$${amountState.value}',
+            '${ref.watch(currencySymbolProvider)}${amountState.value}',
             style: TextStyle(
               color: typeState.value == TransactionType.expense
                   ? AppColors.expenseRed

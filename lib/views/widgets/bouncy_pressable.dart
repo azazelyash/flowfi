@@ -19,20 +19,32 @@ class BouncyPressable extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final isPressed = useState<bool>(false);
+    final downOffset = useState<Offset?>(null);
 
     return Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: (_) {
-        // Fires immediately on physical touch — no gesture disambiguation delay
+      onPointerDown: (event) {
+        // Record touch down position
+        downOffset.value = event.position;
         isPressed.value = true;
         if (enableHaptics) HapticFeedback.lightImpact();
       },
-      onPointerUp: (_) {
+      onPointerUp: (event) {
+        final startPos = downOffset.value;
         isPressed.value = false;
-        if (onTap != null) onTap!();
+
+        // Calculate drag distance to cancel tap if scrolling/dragging
+        if (startPos != null && onTap != null) {
+          final distance = (event.position - startPos).distance;
+          if (distance < 10.0) {
+            onTap!();
+          }
+        }
+        downOffset.value = null;
       },
       onPointerCancel: (_) {
         isPressed.value = false;
+        downOffset.value = null;
       },
       child: AnimatedScale(
         scale: isPressed.value ? scaleFactor : 1.0,

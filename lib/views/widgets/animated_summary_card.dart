@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../controllers/currency_controller.dart';
 import '../../controllers/summary_controller.dart';
 import '../../core/theme/app_colors.dart';
 import 'shimmer_loading.dart';
@@ -12,7 +13,8 @@ class AnimatedSummaryCard extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summaryAsync = ref.watch(monthlySummaryProvider);
-    final currencyFormatter = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+    final currencySymbol = ref.watch(currencySymbolProvider);
+    final currencyFormatter = NumberFormat.currency(symbol: currencySymbol, decimalDigits: 2);
 
     return summaryAsync.when(
       data: (summary) => Container(

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../controllers/profile_controller.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../data/models/user_profile_model.dart';
 import '../modals/draft_review_modal.dart';
 import '../widgets/animated_summary_card.dart';
 import '../widgets/bouncy_pressable.dart';
@@ -45,11 +47,27 @@ class DashboardScreen extends HookConsumerWidget {
                 Row(
                   children: [
                     BouncyPressable(
-                      child: CircleAvatar(
-                        radius: 20.r,
-                        backgroundColor: AppColors.surface,
-                        child: Icon(Icons.person_rounded,
-                            color: AppColors.accentGreen, size: 22.sp),
+                      child: Container(
+                        width: 42.r,
+                        height: 42.r,
+                        padding: EdgeInsets.all(3.r),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentGreen.withOpacity(0.14),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.accentGreen.withOpacity(0.4),
+                            width: 1.w,
+                          ),
+                        ),
+                        child: SvgPicture.asset(
+                          profile.avatarAsset,
+                          fit: BoxFit.contain,
+                          placeholderBuilder: (_) => Icon(
+                            Icons.person_rounded,
+                            color: AppColors.accentGreen,
+                            size: 22.sp,
+                          ),
+                        ),
                       ),
                     ),
                     SizedBox(width: 12.w),

@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../controllers/category_controller.dart';
+import '../../controllers/currency_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/enums.dart';
 import '../../data/models/transaction_model.dart';
@@ -30,9 +31,10 @@ class TransactionTile extends HookConsumerWidget {
             ? AppColors.savingsIndigo
             : AppColors.incomeGreen;
 
+    final currencySymbol = ref.watch(currencySymbolProvider);
     final sign = isExpense ? '-' : '+';
     final formattedAmount =
-        '$sign\$${NumberFormat('#,##0.00').format(transaction.amount)}';
+        '$sign$currencySymbol${NumberFormat('#,##0.00').format(transaction.amount)}';
 
     final catColor = Color(category.colorHex);
 

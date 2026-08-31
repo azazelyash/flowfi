@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart';
+
 import '../../core/theme/app_colors.dart';
 import 'bouncy_pressable.dart';
 
@@ -21,6 +25,7 @@ class CustomMonthPickerModal extends HookWidget {
   }) {
     return showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => CustomMonthPickerModal(
         initialDate: initialDate,
@@ -32,15 +37,21 @@ class CustomMonthPickerModal extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final selectedYear = useState<int>(initialDate.year);
-    final selectedMonth = useState<int>(initialDate.month);
+    final now = DateTime.now();
 
     final months = const [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan', 'Feb', 'Mar', 'Apr',
+      'May', 'Jun', 'Jul', 'Aug',
+      'Sep', 'Oct', 'Nov', 'Dec',
     ];
 
     return Container(
-      padding: EdgeInsets.all(20.r),
+      padding: EdgeInsets.only(
+        left: 20.w,
+        right: 20.w,
+        top: 16.h,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24.h,
+      ),
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
@@ -49,6 +60,7 @@ class CustomMonthPickerModal extends HookWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Drag handle
           Container(
             width: 40.w,
             height: 4.h,
@@ -58,12 +70,16 @@ class CustomMonthPickerModal extends HookWidget {
             ),
           ),
           SizedBox(height: 16.h),
-          // Year Selector Row
+
+          // Header with Year Switcher
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               BouncyPressable(
-                onTap: () => selectedYear.value--,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  selectedYear.value -= 1;
+                },
                 child: Container(
                   padding: EdgeInsets.all(8.r),
                   decoration: BoxDecoration(
@@ -75,16 +91,36 @@ class CustomMonthPickerModal extends HookWidget {
                       color: AppColors.accentGreen, size: 20.sp),
                 ),
               ),
-              Text(
-                '${selectedYear.value}',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.2),
+                      end: Offset.zero,
+                    ).animate(anim),
+                    child: child,
+                  ),
+                ),
+                child: Text(
+                  '${selectedYear.value}',
+                  key: ValueKey(selectedYear.value),
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.5,
+                  ),
                 ),
               ),
               BouncyPressable(
-                onTap: () => selectedYear.value++,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  selectedYear.value += 1;
+                },
                 child: Container(
                   padding: EdgeInsets.all(8.r),
                   decoration: BoxDecoration(
@@ -98,56 +134,97 @@ class CustomMonthPickerModal extends HookWidget {
               ),
             ],
           ),
-          SizedBox(height: 20.h),
-          // Month Grid
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
-              mainAxisSpacing: 12.h,
-              crossAxisSpacing: 12.w,
-              childAspectRatio: 1.8,
-            ),
-            itemCount: 12,
-            itemBuilder: (context, index) {
-              final monthNum = index + 1;
-              final isSelected = selectedMonth.value == monthNum;
 
-              return BouncyPressable(
-                onTap: () {
-                  selectedMonth.value = monthNum;
-                  final newDate = DateTime(selectedYear.value, monthNum, 1);
-                  onMonthSelected(newDate);
-                  Navigator.of(context).pop();
-                },
-                child: Container(
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.accentGreen.withOpacity(0.2)
-                        : AppColors.surface,
-                    borderRadius: BorderRadius.circular(14.r),
-                    border: Border.all(
-                      color: isSelected ? AppColors.accentGreen : AppColors.cardBorder,
-                      width: 1.5.w,
-                    ),
-                  ),
-                  child: Text(
-                    months[index],
-                    style: TextStyle(
-                      color: isSelected ? AppColors.accentGreen : AppColors.textPrimary,
-                      fontSize: 13.sp,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
           SizedBox(height: 20.h),
+
+          // 12 Months Grid (3 columns x 4 rows)
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.96, end: 1.0).animate(anim),
+                  child: child),
+            ),
+            child: GridView.builder(
+              key: ValueKey(selectedYear.value),
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 12.w,
+                mainAxisSpacing: 12.h,
+                childAspectRatio: 2.2,
+              ),
+              itemCount: 12,
+              itemBuilder: (context, idx) {
+                final monthNum = idx + 1;
+                final isSelected = selectedYear.value == initialDate.year &&
+                    monthNum == initialDate.month;
+                final isCurrent =
+                    selectedYear.value == now.year && monthNum == now.month;
+
+                return BouncyPressable(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    onMonthSelected(DateTime(selectedYear.value, monthNum, 1));
+                    Navigator.of(context).pop();
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppColors.accentGreen
+                          : isCurrent
+                              ? AppColors.accentGreen.withOpacity(0.14)
+                              : AppColors.surface,
+                      borderRadius: BorderRadius.circular(14.r),
+                      border: Border.all(
+                        color: isSelected
+                            ? AppColors.accentGreen
+                            : isCurrent
+                                ? AppColors.accentGreen.withOpacity(0.5)
+                                : AppColors.cardBorder,
+                        width: 1.w,
+                      ),
+                      boxShadow: isSelected
+                          ? [
+                              BoxShadow(
+                                color: AppColors.accentGreen.withOpacity(0.35),
+                                blurRadius: 10.r,
+                                offset: Offset(0, 3.h),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      months[idx],
+                      style: TextStyle(
+                        color: isSelected
+                            ? AppColors.background
+                            : isCurrent
+                                ? AppColors.accentGreen
+                                : AppColors.textPrimary,
+                        fontSize: 14.sp,
+                        fontWeight:
+                            isSelected || isCurrent ? FontWeight.bold : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          SizedBox(height: 8.h),
         ],
       ),
-    );
+    )
+        .animate()
+        .slideY(begin: 0.06, end: 0, duration: 300.ms, curve: Curves.easeOutCubic)
+        .fadeIn(duration: 300.ms);
   }
 }
