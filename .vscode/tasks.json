@@ -1,0 +1,11 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build Bundle (obfuscated)",
+      "type": "shell",
+      "command": "flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info/prod",
+      "problemMatcher": []
+    }
+  ]
+}
