@@ -1,4 +1,9 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
+import '../data/models/enums.dart';
+import '../data/models/transaction_model.dart';
 
 class NotificationService {
   const NotificationService._();
@@ -7,6 +12,7 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   static Future<void> init() async {
+    tz.initializeTimeZones();
     const androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosSettings = DarwinInitializationSettings(
@@ -98,7 +104,26 @@ class NotificationService {
     );
   }
 
-  /// Schedules a recurring daily notification for expense logging.
+  static const int dailyReminderHour = 21; // 9:00 PM
+  static const int dailyReminderMinute = 0; // 00 minutes
+
+  /// Returns the exact next 9:00 PM (21:00) DateTime instance.
+  static DateTime getNext9PmReminderTime() {
+    final now = DateTime.now();
+    var scheduledDate = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      dailyReminderHour,
+      dailyReminderMinute,
+    );
+    if (scheduledDate.isBefore(now)) {
+      scheduledDate = scheduledDate.add(const Duration(days: 1));
+    }
+    return scheduledDate;
+  }
+
+  /// Schedules a recurring daily 9:00 PM notification if no transactions were logged today.
   static Future<void> scheduleDailyReminder() async {
     const androidDetails = AndroidNotificationDetails(
       'flowfi_eod_reminders',
@@ -117,14 +142,39 @@ class NotificationService {
 
     await _notifications.cancel(id: 101);
 
-    await _notifications.periodicallyShow(
+    final hasLoggedToday = _checkIfTransactionLoggedToday();
+    if (hasLoggedToday) {
+      // User has already logged spending today — skip reminder!
+      return;
+    }
+
+    final nextReminderDate = getNext9PmReminderTime();
+
+    await _notifications.zonedSchedule(
       id: 101,
       title: 'Flowfi Daily Reminder 🌙',
-      body: 'Have you logged all your expenses today? Tap to record your spending.',
-      repeatInterval: RepeatInterval.daily,
+      body:
+          'No expenses logged today! (Target: 9:00 PM). Have you spent anything today? Tap to record.',
+      scheduledDate: tz.TZDateTime.from(nextReminderDate, tz.local),
       notificationDetails: details,
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
     );
+  }
+
+  static bool _checkIfTransactionLoggedToday() {
+    try {
+      if (!Hive.isBoxOpen('transactions')) return false;
+      final box = Hive.box<TransactionModel>('transactions');
+      final now = DateTime.now();
+      return box.values.any((tx) =>
+          tx.date.year == now.year &&
+          tx.date.month == now.month &&
+          tx.date.day == now.day &&
+          tx.status == TransactionStatus.confirmed);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Cancels the scheduled daily 9:00 PM reminder notification.

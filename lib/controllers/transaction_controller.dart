@@ -79,12 +79,14 @@ class TransactionController extends StateNotifier<TransactionState> {
   Future<void> addTransaction(TransactionModel transaction) async {
     await _repository.saveTransaction(transaction);
     await loadMonthTransactions(state.selectedMonth);
+    await NotificationService.scheduleDailyReminder();
   }
 
   Future<void> approveDraftTransaction(TransactionModel draftTx) async {
     final updated = draftTx.copyWith(status: TransactionStatus.confirmed);
     await _repository.saveTransaction(updated);
     await loadMonthTransactions(state.selectedMonth);
+    await NotificationService.scheduleDailyReminder();
   }
 
   Future<void> deleteTransaction(String id) async {

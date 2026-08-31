@@ -38,6 +38,7 @@ dependencies:
   # Audio Feedback & Notifications
   audioplayers: ^6.0.0
   flutter_local_notifications: ^22.3.0
+  timezone: ^0.11.0
   flutter_native_splash: ^2.4.0
 
   # Utilities, Notifications & Backup
