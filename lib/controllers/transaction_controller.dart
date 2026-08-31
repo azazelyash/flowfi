@@ -102,15 +102,6 @@ class TransactionController extends StateNotifier<TransactionState> {
       existingTransactions: state.allTransactionsList,
     );
 
-    for (final draft in drafts) {
-      await _repository.saveTransaction(draft);
-      await NotificationService.showDraftNotification(
-        merchant: draft.note ?? 'Bank Transaction',
-        amount: draft.amount,
-        currencySymbol: currencySymbol,
-      );
-    }
-
     if (drafts.isNotEmpty) {
       await loadMonthTransactions(state.selectedMonth);
     }

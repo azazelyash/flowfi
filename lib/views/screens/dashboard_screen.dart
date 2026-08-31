@@ -72,46 +72,83 @@ class DashboardScreen extends HookConsumerWidget {
                 Row(
                   children: [
                     BouncyPressable(
-                      child: Container(
-                        width: 42.r,
-                        height: 42.r,
-                        padding: EdgeInsets.all(3.r),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentGreen.withOpacity(0.14),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.accentGreen.withOpacity(0.4),
-                            width: 1.w,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 44.r,
+                            height: 44.r,
+                            padding: EdgeInsets.all(3.r),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentGreen.withOpacity(0.14),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.accentGreen.withOpacity(0.5),
+                                width: 1.5.w,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.accentGreen.withOpacity(0.2),
+                                  blurRadius: 10.r,
+                                ),
+                              ],
+                            ),
+                            child: SvgPicture.asset(
+                              profile.avatarAsset,
+                              fit: BoxFit.contain,
+                              placeholderBuilder: (_) => Icon(
+                                Icons.person_rounded,
+                                color: AppColors.accentGreen,
+                                size: 22.sp,
+                              ),
+                            ),
                           ),
-                        ),
-                        child: SvgPicture.asset(
-                          profile.avatarAsset,
-                          fit: BoxFit.contain,
-                          placeholderBuilder: (_) => Icon(
-                            Icons.person_rounded,
-                            color: AppColors.accentGreen,
-                            size: 22.sp,
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              width: 12.r,
+                              height: 12.r,
+                              decoration: BoxDecoration(
+                                color: AppColors.incomeGreen,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: AppColors.background,
+                                  width: 2.w,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                     SizedBox(width: 12.w),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Welcome back,',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12.sp,
-                          ),
-                        ),
+                        Builder(builder: (context) {
+                          final hr = DateTime.now().hour;
+                          final greet = hr < 12
+                              ? 'Good morning,'
+                              : hr < 17
+                                  ? 'Good afternoon,'
+                                  : 'Good evening,';
+                          return Text(
+                            greet,
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          );
+                        }),
                         Text(
                           profile.username,
                           style: TextStyle(
                             color: AppColors.textPrimary,
-                            fontSize: 16.sp,
+                            fontSize: 17.sp,
                             fontWeight: FontWeight.bold,
+                            letterSpacing: -0.3,
                           ),
                         ),
                       ],

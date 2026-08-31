@@ -1,16 +1,93 @@
 import 'package:flutter_sms_inbox/flutter_sms_inbox.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:uuid/uuid.dart';
-
+import '../data/datasources/hive_service.dart';
+import '../data/datasources/local_data_source.dart';
 import '../data/models/category_model.dart';
 import '../data/models/enums.dart';
 import '../data/models/transaction_model.dart';
 import 'notification_service.dart';
 
+/// Top-level background entry point invoked when an incoming SMS arrives
+/// while the Flutter app is closed or killed in the background.
+@pragma('vm:entry-point')
+Future<void> handleBackgroundIncomingSms(String smsBody, DateTime timestamp) async {
+  try {
+    await Hive.initFlutter();
+    if (!Hive.isBoxOpen('transactions')) {
+      await Hive.openBox<TransactionModel>('transactions');
+    }
+    if (!Hive.isBoxOpen('categories')) {
+      await Hive.openBox<CategoryModel>('categories');
+    }
+
+    final isAutoSmsEnabled =
+        HiveService.settingsBox.get('auto_sms_enabled', defaultValue: true) as bool;
+    if (!isAutoSmsEnabled) return;
+
+    final categoriesBox = Hive.box<CategoryModel>('categories');
+    final categories = categoriesBox.values.toList();
+    final symbol =
+        HiveService.settingsBox.get('currency_symbol', defaultValue: '₹') as String;
+
+    final txBox = Hive.box<TransactionModel>('transactions');
+    final existingTxs = txBox.values.toList();
+
+    await SmsService.processIncomingSmsText(
+      text: smsBody,
+      timestamp: timestamp,
+      availableCategories: categories,
+      currencySymbol: symbol,
+      existingTransactions: existingTxs,
+    );
+  } catch (_) {
+    // Swallowed silently in background isolate
+  }
+}
+
 class SmsService {
   const SmsService._();
 
   static final SmsQuery _query = SmsQuery();
+
+  /// Processes a single raw SMS or Notification text payload in real-time.
+  /// If recognized as a bank debit/credit, saves draft to Hive and fires push notification.
+  static Future<TransactionModel?> processIncomingSmsText({
+    required String text,
+    required DateTime timestamp,
+    required List<CategoryModel> availableCategories,
+    required String currencySymbol,
+    required List<TransactionModel> existingTransactions,
+  }) async {
+    final parsedTx = parseSmsText(
+      body: text,
+      date: timestamp,
+      availableCategories: availableCategories,
+    );
+
+    if (parsedTx == null) return null;
+
+    final isDuplicate = existingTransactions.any(
+      (tx) =>
+          tx.amount == parsedTx.amount &&
+          tx.date.year == parsedTx.date.year &&
+          tx.date.month == parsedTx.date.month &&
+          tx.date.day == parsedTx.date.day &&
+          (tx.note ?? '').toLowerCase() == (parsedTx.note ?? '').toLowerCase(),
+    );
+
+    if (isDuplicate) return null;
+
+    await const LocalDataSource().saveTransaction(parsedTx);
+    await NotificationService.showDraftNotification(
+      merchant: parsedTx.note ?? 'Bank Transaction',
+      amount: parsedTx.amount,
+      currencySymbol: currencySymbol,
+    );
+
+    return parsedTx;
+  }
 
   /// Requests SMS permission and scans recent inbox messages for bank debits/credits.
   /// Returns a list of newly discovered [TransactionModel] drafts.
@@ -39,29 +116,16 @@ class SmsService {
 
         if (body == null || body.trim().isEmpty) continue;
 
-        final parsedTx = parseSmsText(
-          body: body,
-          date: date,
+        final draft = await processIncomingSmsText(
+          text: body,
+          timestamp: date,
           availableCategories: availableCategories,
+          currencySymbol: currencySymbol,
+          existingTransactions: existingTransactions,
         );
 
-        if (parsedTx != null) {
-          // Deduplication check against existing transactions
-          final isDuplicate = existingTransactions.any(
-            (tx) =>
-                tx.amount == parsedTx.amount &&
-                tx.date.year == parsedTx.date.year &&
-                tx.date.month == parsedTx.date.month &&
-                tx.date.day == parsedTx.date.day &&
-                (tx.note ?? '').toLowerCase() ==
-                    (parsedTx.note ?? '').toLowerCase(),
-          );
-
-          if (!isDuplicate &&
-              !newDrafts.any((d) =>
-                  d.amount == parsedTx.amount && d.note == parsedTx.note)) {
-            newDrafts.add(parsedTx);
-          }
+        if (draft != null) {
+          newDrafts.add(draft);
         }
       }
 

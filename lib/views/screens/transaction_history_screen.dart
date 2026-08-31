@@ -10,10 +10,9 @@ import '../../controllers/currency_controller.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/enums.dart';
-import '../../data/models/transaction_model.dart';
 import '../modals/transaction_details_modal.dart';
+import '../modals/transaction_filter_modal.dart';
 import '../widgets/bouncy_pressable.dart';
-import '../widgets/custom_month_picker_modal.dart';
 import '../widgets/transaction_tile.dart';
 
 class TransactionHistoryScreen extends HookConsumerWidget {
@@ -31,32 +30,44 @@ class TransactionHistoryScreen extends HookConsumerWidget {
     final categories = ref.watch(categoryControllerProvider);
     final currencySymbol = ref.watch(currencySymbolProvider);
 
-    final selectedMonth = useState<DateTime?>(txState.selectedMonth);
-    final selectedCategoryId = useState<String?>('ALL');
-    final selectedType = useState<TransactionType?>(null);
     final searchQuery = useState<String>('');
+    final filterState = useState<TransactionFilterState>(
+      TransactionFilterState(selectedMonth: txState.selectedMonth),
+    );
 
     final allTxs = txState.allTransactions;
 
-    // Filter logic
+    // Filter Logic
     final filteredTxs = allTxs.where((tx) {
-      // Month filter
-      if (selectedMonth.value != null) {
-        if (tx.date.month != selectedMonth.value!.month ||
-            tx.date.year != selectedMonth.value!.year) {
+      final filter = filterState.value;
+
+      // 1. Timeframe Filter
+      if (filter.timeframeMode == TimeframeMode.day &&
+          filter.selectedDay != null) {
+        if (tx.date.year != filter.selectedDay!.year ||
+            tx.date.month != filter.selectedDay!.month ||
+            tx.date.day != filter.selectedDay!.day) {
+          return false;
+        }
+      } else if (filter.timeframeMode == TimeframeMode.month &&
+          filter.selectedMonth != null) {
+        if (tx.date.month != filter.selectedMonth!.month ||
+            tx.date.year != filter.selectedMonth!.year) {
           return false;
         }
       }
-      // Category filter
-      if (selectedCategoryId.value != null &&
-          selectedCategoryId.value != 'ALL') {
-        if (tx.categoryId != selectedCategoryId.value) return false;
+
+      // 2. Category Filter
+      if (filter.categoryId != 'ALL') {
+        if (tx.categoryId != filter.categoryId) return false;
       }
-      // Type filter
-      if (selectedType.value != null) {
-        if (tx.type != selectedType.value) return false;
+
+      // 3. Type Filter
+      if (filter.type != null) {
+        if (tx.type != filter.type) return false;
       }
-      // Search query
+
+      // 4. Search Query Filter
       if (searchQuery.value.isNotEmpty) {
         final query = searchQuery.value.toLowerCase();
         final cat = categories.firstWhere(
@@ -68,8 +79,11 @@ class TransactionHistoryScreen extends HookConsumerWidget {
           return false;
         }
       }
+
       return true;
     }).toList();
+
+    final activeFilterCount = filterState.value.activeFilterCount;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -82,144 +96,151 @@ class TransactionHistoryScreen extends HookConsumerWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'All Transactions',
+          'All Transactions (${filteredTxs.length})',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontSize: 18.sp,
             fontWeight: FontWeight.bold,
           ),
         ),
-        actions: [
-          // Month Selector Filter Button
-          BouncyPressable(
-            onTap: () {
-              CustomMonthPickerModal.show(
-                context,
-                initialDate: selectedMonth.value ?? DateTime.now(),
-                onMonthSelected: (picked) {
-                  selectedMonth.value = picked;
-                },
-              );
-            },
-            child: Container(
-              margin: EdgeInsets.only(right: 16.w),
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(10.r),
-                border: Border.all(color: AppColors.cardBorder, width: 1.w),
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    selectedMonth.value != null
-                        ? DateFormat('MMM yyyy').format(selectedMonth.value!)
-                        : 'All Time',
-                    style: TextStyle(
-                      color: AppColors.accentGreen,
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(width: 4.w),
-                  Icon(Icons.calendar_today_rounded,
-                      color: AppColors.accentGreen, size: 12.sp),
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            // Search Bar & Filter Bar
+            // Top Search & Filter Bar
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
-              child: Column(
+              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 6.h),
+              child: Row(
                 children: [
-                  // Search Input
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 14.w),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(14.r),
-                      border:
-                          Border.all(color: AppColors.cardBorder, width: 1.w),
-                    ),
-                    child: TextField(
-                      onChanged: (val) => searchQuery.value = val,
-                      style: TextStyle(
-                          color: AppColors.textPrimary, fontSize: 13.sp),
-                      decoration: InputDecoration(
-                        hintText: 'Search by category or note...',
-                        hintStyle: TextStyle(
-                            color: AppColors.textMuted, fontSize: 12.sp),
-                        icon: Icon(Icons.search_rounded,
-                            color: AppColors.textMuted, size: 18.sp),
-                        border: InputBorder.none,
+                  // Search Field
+                  Expanded(
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 14.w),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14.r),
+                        border:
+                            Border.all(color: AppColors.cardBorder, width: 1.w),
                       ),
-                    ),
-                  ),
-
-                  SizedBox(height: 10.h),
-
-                  // Category Filter Chips Carousel
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _FilterChip(
-                          label: 'All Categories',
-                          isSelected: selectedCategoryId.value == 'ALL',
-                          onTap: () => selectedCategoryId.value = 'ALL',
+                      child: TextField(
+                        onChanged: (val) => searchQuery.value = val,
+                        style: TextStyle(
+                            color: AppColors.textPrimary, fontSize: 13.sp),
+                        decoration: InputDecoration(
+                          hintText: 'Search transactions...',
+                          hintStyle: TextStyle(
+                              color: AppColors.textMuted, fontSize: 12.sp),
+                          icon: Icon(Icons.search_rounded,
+                              color: AppColors.textMuted, size: 18.sp),
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding:
+                              EdgeInsets.symmetric(vertical: 12.h),
                         ),
-                        ...categories.map((c) {
-                          return _FilterChip(
-                            label: c.name,
-                            isSelected: selectedCategoryId.value == c.id,
-                            onTap: () => selectedCategoryId.value = c.id,
-                          );
-                        }),
-                      ],
+                      ),
                     ),
                   ),
 
-                  SizedBox(height: 8.h),
+                  SizedBox(width: 10.w),
 
-                  // Type Filter Chips Row
-                  Row(
-                    children: [
-                      _TypeChip(
-                        label: 'All Types',
-                        isSelected: selectedType.value == null,
-                        onTap: () => selectedType.value = null,
+                  // Filter Trigger Button (with Active Badge)
+                  BouncyPressable(
+                    onTap: () {
+                      TransactionFilterModal.show(
+                        context,
+                        initialState: filterState.value,
+                        onApply: (newState) => filterState.value = newState,
+                      );
+                    },
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 14.w, vertical: 11.h),
+                      decoration: BoxDecoration(
+                        color: activeFilterCount > 0
+                            ? AppColors.accentGreen.withOpacity(0.16)
+                            : AppColors.surface,
+                        borderRadius: BorderRadius.circular(14.r),
+                        border: Border.all(
+                          color: activeFilterCount > 0
+                              ? AppColors.accentGreen
+                              : AppColors.cardBorder,
+                          width: 1.w,
+                        ),
                       ),
-                      SizedBox(width: 6.w),
-                      _TypeChip(
-                        label: 'Expenses',
-                        isSelected:
-                            selectedType.value == TransactionType.expense,
-                        color: AppColors.expenseRed,
-                        onTap: () =>
-                            selectedType.value = TransactionType.expense,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.tune_rounded,
+                            color: activeFilterCount > 0
+                                ? AppColors.accentGreen
+                                : AppColors.textPrimary,
+                            size: 18.sp,
+                          ),
+                          SizedBox(width: 6.w),
+                          Text(
+                            activeFilterCount > 0
+                                ? 'Filter ($activeFilterCount)'
+                                : 'Filter',
+                            style: TextStyle(
+                              color: activeFilterCount > 0
+                                  ? AppColors.accentGreen
+                                  : AppColors.textPrimary,
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
-                      SizedBox(width: 6.w),
-                      _TypeChip(
-                        label: 'Income',
-                        isSelected:
-                            selectedType.value == TransactionType.income,
-                        color: AppColors.incomeGreen,
-                        onTap: () =>
-                            selectedType.value = TransactionType.income,
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
             ),
 
-            SizedBox(height: 8.h),
+            // Filter Summary Bar (if filters are active)
+            if (activeFilterCount > 0)
+              Padding(
+                padding:
+                    EdgeInsets.symmetric(horizontal: 20.w, vertical: 6.h),
+                child: Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(12.r),
+                    border:
+                        Border.all(color: AppColors.cardBorder, width: 1.w),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.filter_alt_rounded,
+                          color: AppColors.accentGreen, size: 14.sp),
+                      SizedBox(width: 6.w),
+                      Expanded(
+                        child: Text(
+                          _getFilterSummaryText(
+                              filterState.value, categories),
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      BouncyPressable(
+                        onTap: () {
+                          filterState.value = const TransactionFilterState(
+                              timeframeMode: TimeframeMode.allTime);
+                        },
+                        child: Icon(Icons.close_rounded,
+                            color: AppColors.textMuted, size: 16.sp),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+            SizedBox(height: 6.h),
 
             // Transactions List
             Expanded(
@@ -232,29 +253,61 @@ class TransactionHistoryScreen extends HookConsumerWidget {
                               color: AppColors.textMuted, size: 48.sp),
                           SizedBox(height: 12.h),
                           Text(
-                            'No transactions match filters',
+                            'No transactions match your filters',
                             style: TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
+                          SizedBox(height: 10.h),
+                          if (activeFilterCount > 0)
+                            BouncyPressable(
+                              onTap: () {
+                                filterState.value =
+                                    const TransactionFilterState(
+                                        timeframeMode: TimeframeMode.allTime);
+                              },
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 14.w, vertical: 8.h),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface,
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  border: Border.all(
+                                      color: AppColors.cardBorder, width: 1.w),
+                                ),
+                                child: Text(
+                                  'Clear All Filters',
+                                  style: TextStyle(
+                                    color: AppColors.accentGreen,
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     )
                   : ListView.builder(
                       padding: EdgeInsets.symmetric(horizontal: 20.w),
                       itemCount: filteredTxs.length,
-                      itemBuilder: (context, idx) {
-                        final tx = filteredTxs[idx];
+                      itemBuilder: (context, index) {
+                        final tx = filteredTxs[index];
                         return TransactionTile(
                           transaction: tx,
                           onTap: () =>
                               TransactionDetailsModal.show(context, tx),
                         )
                             .animate()
-                            .fadeIn(duration: 250.ms)
-                            .slideY(begin: 0.05, end: 0, duration: 250.ms);
+                            .fadeIn(
+                                duration: 320.ms, delay: (40 + index * 20).ms)
+                            .slideY(
+                                begin: 0.05,
+                                end: 0,
+                                duration: 320.ms,
+                                curve: Curves.easeOutCubic);
                       },
                     ),
             ),
@@ -263,90 +316,35 @@ class TransactionHistoryScreen extends HookConsumerWidget {
       ),
     );
   }
-}
 
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
+  String _getFilterSummaryText(
+    TransactionFilterState filter,
+    List<dynamic> categories,
+  ) {
+    final parts = <String>[];
 
-  const _FilterChip({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
+    if (filter.timeframeMode == TimeframeMode.month &&
+        filter.selectedMonth != null) {
+      parts.add(DateFormat('MMM yyyy').format(filter.selectedMonth!));
+    } else if (filter.timeframeMode == TimeframeMode.day &&
+        filter.selectedDay != null) {
+      parts.add(DateFormat('d MMM yyyy').format(filter.selectedDay!));
+    } else if (filter.timeframeMode == TimeframeMode.allTime) {
+      parts.add('All Time');
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(right: 6.w),
-      child: BouncyPressable(
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? AppColors.accentGreen.withOpacity(0.18)
-                : AppColors.surface,
-            borderRadius: BorderRadius.circular(10.r),
-            border: Border.all(
-              color: isSelected ? AppColors.accentGreen : AppColors.cardBorder,
-              width: 1.w,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: isSelected
-                  ? AppColors.accentGreen
-                  : AppColors.textSecondary,
-              fontSize: 11.sp,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
+    if (filter.categoryId != 'ALL') {
+      final cat = categories.firstWhere(
+        (c) => c.id == filter.categoryId,
+        orElse: () => null,
+      );
+      if (cat != null) parts.add(cat.name);
+    }
 
-class _TypeChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final Color? color;
-  final VoidCallback onTap;
+    if (filter.type != null) {
+      parts.add(filter.type!.name.toUpperCase());
+    }
 
-  const _TypeChip({
-    required this.label,
-    required this.isSelected,
-    this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final activeColor = color ?? AppColors.accentGreen;
-    return BouncyPressable(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
-        decoration: BoxDecoration(
-          color: isSelected ? activeColor.withOpacity(0.18) : AppColors.surface,
-          borderRadius: BorderRadius.circular(8.r),
-          border: Border.all(
-            color: isSelected ? activeColor : AppColors.cardBorder,
-            width: 1.w,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? activeColor : AppColors.textMuted,
-            fontSize: 10.sp,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-          ),
-        ),
-      ),
-    );
+    return parts.join(' • ');
   }
 }
