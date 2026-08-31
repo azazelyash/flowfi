@@ -125,7 +125,12 @@ class DraftTransactionsScreen extends HookConsumerWidget {
                 ),
               )
             : ListView.builder(
-                padding: EdgeInsets.all(20.r),
+                padding: EdgeInsets.only(
+                  left: 20.w,
+                  right: 20.w,
+                  top: 20.h,
+                  bottom: 20.h + MediaQuery.of(context).padding.bottom,
+                ),
                 itemCount: drafts.length,
                 itemBuilder: (context, idx) {
                   final draft = drafts[idx];

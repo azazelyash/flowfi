@@ -31,6 +31,7 @@ class CustomDatePickerModal extends HookWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => CustomDatePickerModal(
         initialDate: initialDate,
@@ -66,7 +67,9 @@ class CustomDatePickerModal extends HookWidget {
         left: 20.w,
         right: 20.w,
         top: 16.h,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24.h,
+        bottom: MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).padding.bottom +
+            24.h,
       ),
       decoration: BoxDecoration(
         color: AppColors.background,

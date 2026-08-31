@@ -431,7 +431,7 @@ class AnalyticsScreen extends HookConsumerWidget {
                   },
                 ),
 
-              SizedBox(height: 90.h),
+              SizedBox(height: 110.h + MediaQuery.of(context).padding.bottom),
             ],
           ),
         ),

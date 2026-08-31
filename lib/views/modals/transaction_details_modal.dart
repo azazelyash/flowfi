@@ -24,6 +24,7 @@ class TransactionDetailsModal extends HookConsumerWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => TransactionDetailsModal(transaction: transaction),
     );
@@ -68,7 +69,9 @@ class TransactionDetailsModal extends HookConsumerWidget {
         left: 20.w,
         right: 20.w,
         top: 16.h,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24.h,
+        bottom: MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).padding.bottom +
+            24.h,
       ),
       decoration: BoxDecoration(
         color: AppColors.background,

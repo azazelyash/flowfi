@@ -25,6 +25,7 @@ class AddTransactionModal extends HookConsumerWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => AddTransactionModal(initialTransaction: initialTransaction),
     );
@@ -335,7 +336,7 @@ class AddTransactionModal extends HookConsumerWidget {
               ),
             ),
           ),
-          SizedBox(height: 20.h),
+          SizedBox(height: 20.h + MediaQuery.of(context).padding.bottom),
         ],
       ),
     );

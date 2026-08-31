@@ -74,6 +74,7 @@ class TransactionFilterModal extends HookConsumerWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => TransactionFilterModal(
         initialState: initialState,
@@ -97,7 +98,12 @@ class TransactionFilterModal extends HookConsumerWidget {
     final typeState = useState<TransactionType?>(initialState.type);
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 20.h),
+      padding: EdgeInsets.only(
+        left: 20.w,
+        right: 20.w,
+        top: 20.h,
+        bottom: 20.h + MediaQuery.of(context).padding.bottom,
+      ),
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),

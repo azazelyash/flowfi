@@ -101,8 +101,10 @@ class _FloatingNavBar extends StatelessWidget {
     const double pillH = 68;
     const double pillRadius = pillH / 2;
 
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
     return Container(
-      height: (pillH + 28).h,
+      height: (pillH + 28).h + bottomInset,
       color: Colors.transparent,
       child: Stack(
         alignment: Alignment.bottomCenter,
@@ -110,7 +112,7 @@ class _FloatingNavBar extends StatelessWidget {
         children: [
           // Nav Pill
           Positioned(
-            bottom: 16.h,
+            bottom: 12.h + bottomInset,
             left: 18.w,
             right: 18.w,
             child: ClipRRect(
@@ -162,9 +164,9 @@ class _FloatingNavBar extends StatelessWidget {
               ),
             ),
           ),
-          // FAB — vertically centered within the pill (bottom:16 + pillH/2 - fabR)
+          // FAB — vertically centered within the pill
           Positioned(
-            bottom: 23.h,
+            bottom: 19.h + bottomInset,
             child: _CenterFab(onTap: onFabTapped),
           ),
         ],

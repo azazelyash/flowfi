@@ -278,7 +278,11 @@ class CategoryTransactionsScreen extends HookConsumerWidget {
                       ),
                     )
                   : ListView.builder(
-                      padding: EdgeInsets.symmetric(horizontal: 20.w),
+                      padding: EdgeInsets.only(
+                        left: 20.w,
+                        right: 20.w,
+                        bottom: 24.h + MediaQuery.of(context).padding.bottom,
+                      ),
                       itemCount: catTxs.length,
                       itemBuilder: (context, idx) {
                         final tx = catTxs[idx];
