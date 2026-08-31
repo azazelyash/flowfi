@@ -18,3 +18,7 @@ class BudgetModel with _$BudgetModel {
   factory BudgetModel.fromJson(Map<String, dynamic> json) =>
       _$BudgetModelFromJson(json);
 }
+
+extension BudgetModelX on BudgetModel {
+  double get monthlyLimit => limitAmount;
+}

@@ -1,0 +1,471 @@
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../controllers/category_controller.dart';
+import '../../controllers/summary_controller.dart';
+import '../../controllers/transaction_controller.dart';
+import '../../core/theme/app_colors.dart';
+import '../../data/models/enums.dart';
+import '../widgets/bouncy_pressable.dart';
+import '../widgets/custom_month_picker_modal.dart';
+
+class AnalyticsScreen extends HookConsumerWidget {
+  const AnalyticsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final txState = ref.watch(transactionControllerProvider);
+    final summary = ref.watch(summaryControllerProvider);
+    final categories = ref.watch(categoryControllerProvider);
+    final selectedMonth = txState.selectedMonth;
+
+    final confirmedTxs = txState.confirmedTransactions;
+    final totalExpense = summary.totalExpenses;
+    final totalIncome = summary.totalIncome;
+
+    // Daily average spend
+    final daysInMonth = DateTime(selectedMonth.year, selectedMonth.month + 1, 0).day;
+    final dailyAvg = daysInMonth > 0 ? totalExpense / daysInMonth : 0.0;
+
+    // Peak spend day calculation
+    final Map<int, double> dailySpends = {};
+    for (final tx in confirmedTxs) {
+      if (tx.type == TransactionType.expense) {
+        dailySpends[tx.date.day] = (dailySpends[tx.date.day] ?? 0) + tx.amount;
+      }
+    }
+    int peakDay = 1;
+    double peakSpend = 0;
+    dailySpends.forEach((day, amount) {
+      if (amount > peakSpend) {
+        peakSpend = amount;
+        peakDay = day;
+      }
+    });
+
+    final currencyFormatter = NumberFormat.currency(symbol: '\$', decimalDigits: 0);
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header Row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Analytics & Insights',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 22.sp,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        'Cashflow breakdown and trends',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12.sp,
+                        ),
+                      ),
+                    ],
+                  ),
+                  // Month Picker Chip
+                  BouncyPressable(
+                    onTap: () {
+                      CustomMonthPickerModal.show(
+                        context,
+                        initialDate: selectedMonth,
+                        onMonthSelected: (date) {
+                          ref
+                              .read(transactionControllerProvider.notifier)
+                              .loadMonthTransactions(date);
+                        },
+                      );
+                    },
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(color: AppColors.cardBorder, width: 1.w),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            DateFormat('MMM yyyy').format(selectedMonth),
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(width: 4.w),
+                          Icon(Icons.calendar_month_rounded,
+                              color: AppColors.accentGreen, size: 16.sp),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              SizedBox(height: 20.h),
+
+              // Cashflow Income vs Expense Bar Chart Card
+              Container(
+                padding: EdgeInsets.all(18.r),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(20.r),
+                  border: Border.all(color: AppColors.cardBorder, width: 1.w),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'CASHFLOW COMPARISON',
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            _LegendDot(color: AppColors.incomeGreen, label: 'Income'),
+                            SizedBox(width: 12.w),
+                            _LegendDot(color: AppColors.expenseRed, label: 'Expense'),
+                          ],
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 20.h),
+                    SizedBox(
+                      height: 160.h,
+                      child: BarChart(
+                        BarChartData(
+                          alignment: BarChartAlignment.spaceAround,
+                          maxY: (totalIncome > totalExpense ? totalIncome : totalExpense) * 1.25 + 100,
+                          barTouchData: BarTouchData(enabled: true),
+                          titlesData: FlTitlesData(
+                            show: true,
+                            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                            bottomTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                getTitlesWidget: (val, meta) {
+                                  if (val.toInt() == 0) {
+                                    return Text('Income', style: TextStyle(color: AppColors.textSecondary, fontSize: 11.sp));
+                                  } else {
+                                    return Text('Expense', style: TextStyle(color: AppColors.textSecondary, fontSize: 11.sp));
+                                  }
+                                },
+                              ),
+                            ),
+                          ),
+                          borderData: FlBorderData(show: false),
+                          gridData: const FlGridData(show: false),
+                          barGroups: [
+                            BarChartGroupData(
+                              x: 0,
+                              barRods: [
+                                BarChartRodData(
+                                  toY: totalIncome,
+                                  color: AppColors.incomeGreen,
+                                  width: 28.w,
+                                  borderRadius: BorderRadius.circular(6.r),
+                                ),
+                              ],
+                            ),
+                            BarChartGroupData(
+                              x: 1,
+                              barRods: [
+                                BarChartRodData(
+                                  toY: totalExpense,
+                                  color: AppColors.expenseRed,
+                                  width: 28.w,
+                                  borderRadius: BorderRadius.circular(6.r),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+                  .animate()
+                  .fadeIn(duration: 350.ms)
+                  .slideY(begin: 0.08, end: 0, duration: 350.ms, curve: Curves.easeOutCubic),
+
+              SizedBox(height: 16.h),
+
+              // Key Stats Row
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatCard(
+                      title: 'DAILY AVG SPEND',
+                      value: currencyFormatter.format(dailyAvg),
+                      subtitle: 'per day this month',
+                      icon: Icons.speed_rounded,
+                      iconColor: AppColors.accentGreen,
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: _StatCard(
+                      title: 'PEAK SPEND DAY',
+                      value: peakSpend > 0 ? 'Day $peakDay' : 'N/A',
+                      subtitle: peakSpend > 0 ? '\$${peakSpend.toStringAsFixed(0)} spent' : 'Zero spend',
+                      icon: Icons.show_chart_rounded,
+                      iconColor: AppColors.warningYellow,
+                    ),
+                  ),
+                ],
+              )
+                  .animate()
+                  .fadeIn(duration: 380.ms, delay: 100.ms)
+                  .slideY(begin: 0.08, end: 0, duration: 380.ms, curve: Curves.easeOutCubic),
+
+              SizedBox(height: 24.h),
+
+              // Category Deep-Dive Section
+              Text(
+                'CATEGORY BREAKDOWN',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              SizedBox(height: 12.h),
+
+              if (summary.categoryTotals.isEmpty)
+                Container(
+                  padding: EdgeInsets.symmetric(vertical: 32.h),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(18.r),
+                    border: Border.all(color: AppColors.cardBorder, width: 1.w),
+                  ),
+                  child: Text(
+                    'No expenses recorded for this month',
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 13.sp,
+                    ),
+                  ),
+                )
+              else
+                ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: summary.categoryTotals.length,
+                  itemBuilder: (context, index) {
+                    final item = summary.categoryTotals[index];
+                    final cat = categories.firstWhere(
+                      (c) => c.id == item.categoryId,
+                      orElse: () => categories.first,
+                    );
+                    final percent = totalExpense > 0 ? (item.amount / totalExpense) * 100 : 0.0;
+                    final catColor = Color(cat.colorHex);
+
+                    return Container(
+                      margin: EdgeInsets.only(bottom: 10.h),
+                      padding: EdgeInsets.all(14.r),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(16.r),
+                        border: Border.all(color: AppColors.cardBorder, width: 1.w),
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 36.r,
+                                height: 36.r,
+                                decoration: BoxDecoration(
+                                  color: catColor.withOpacity(0.15),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.category_rounded,
+                                  color: catColor,
+                                  size: 18.sp,
+                                ),
+                              ),
+                              SizedBox(width: 12.w),
+                              Expanded(
+                                child: Text(
+                                  cat.name,
+                                  style: TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    '\$${item.amount.toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontSize: 14.sp,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${percent.toStringAsFixed(1)}%',
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 11.sp,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 8.h),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4.r),
+                            child: LinearProgressIndicator(
+                              value: (percent / 100).clamp(0.0, 1.0),
+                              backgroundColor: AppColors.cardBorder,
+                              color: catColor,
+                              minHeight: 5.h,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                        .animate()
+                        .fadeIn(duration: 320.ms, delay: (150 + index * 40).ms)
+                        .slideY(begin: 0.08, end: 0, duration: 320.ms, curve: Curves.easeOutCubic);
+                  },
+                ),
+
+              SizedBox(height: 90.h),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _LegendDot({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 8.r,
+          height: 8.r,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        SizedBox(width: 4.w),
+        Text(
+          label,
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 11.sp),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final String subtitle;
+  final IconData icon;
+  final Color iconColor;
+
+  const _StatCard({
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    required this.icon,
+    required this.iconColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(14.r),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: AppColors.cardBorder, width: 1.w),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 10.sp,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              Icon(icon, color: iconColor, size: 16.sp),
+            ],
+          ),
+          SizedBox(height: 8.h),
+          Text(
+            value,
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 18.sp,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          SizedBox(height: 2.h),
+          Text(
+            subtitle,
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 10.sp,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

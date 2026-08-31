@@ -26,21 +26,25 @@ class ProfileController extends StateNotifier<UserProfileModel> {
     if (existing != null) {
       state = existing;
     } else {
-      final random = Random();
-      final adj = usernameAdjectives[random.nextInt(usernameAdjectives.length)];
-      final noun = usernameNouns[random.nextInt(usernameNouns.length)];
-      final num = random.nextInt(99) + 1;
-      final randomUsername = '$adj${noun}_$num';
-      final randomAvatar = AppAssets.avatars[random.nextInt(AppAssets.avatars.length)];
-
-      final generated = UserProfileModel(
-        username: randomUsername,
-        avatarSvgPath: randomAvatar,
-      );
-
-      await _repository.saveUserProfile(generated);
-      state = generated;
+      await regenerateProfile();
     }
+  }
+
+  Future<void> regenerateProfile() async {
+    final random = Random();
+    final adj = usernameAdjectives[random.nextInt(usernameAdjectives.length)];
+    final noun = usernameNouns[random.nextInt(usernameNouns.length)];
+    final num = random.nextInt(99) + 1;
+    final randomUsername = '$adj${noun}_$num';
+    final randomAvatar = AppAssets.avatars[random.nextInt(AppAssets.avatars.length)];
+
+    final generated = UserProfileModel(
+      username: randomUsername,
+      avatarSvgPath: randomAvatar,
+    );
+
+    await _repository.saveUserProfile(generated);
+    state = generated;
   }
 
   Future<void> updateProfile({

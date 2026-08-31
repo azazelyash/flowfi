@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../controllers/profile_controller.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../modals/draft_review_modal.dart';
 import '../widgets/animated_summary_card.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_month_picker_modal.dart';
@@ -116,9 +117,7 @@ class DashboardScreen extends HookConsumerWidget {
 
                 // Pending Drafts Banner
                 DraftPendingBanner(
-                  onTapReview: () {
-                    // Open Draft Review Sheet
-                  },
+                  onTapReview: () => DraftReviewModal.show(context),
                 ),
 
                 // Animated Summary Card

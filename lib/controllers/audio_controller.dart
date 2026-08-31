@@ -8,6 +8,8 @@ class AudioState {
 
   const AudioState({this.isSoundEnabled = true});
 
+  bool get isEnabled => isSoundEnabled;
+
   AudioState copyWith({bool? isSoundEnabled}) {
     return AudioState(
       isSoundEnabled: isSoundEnabled ?? this.isSoundEnabled,
@@ -30,6 +32,10 @@ class AudioController extends StateNotifier<AudioState> {
   Future<void> toggleSound(bool enabled) async {
     await HiveService.settingsBox.put('sound_enabled', enabled);
     state = state.copyWith(isSoundEnabled: enabled);
+  }
+
+  Future<void> toggleAudio(bool enabled) async {
+    await toggleSound(enabled);
   }
 
   Future<void> playExpenseAddedChime() async {

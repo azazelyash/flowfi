@@ -256,35 +256,35 @@ An offline-first, highly animated, intuitive Flutter application to track monthl
 
 ## 7. Master Feature Checklist (Flowfi)
 
-- [ ] Configure **Flowfi** app branding & SVG vector asset pipeline (`assets/svg/flowfi.svg`, `flow.svg`, `fi.svg`, `fi_monochrome.svg`).
-- [ ] Configure `flutter_screenutil` (`ScreenUtilInit`) with `.w`, `.h`, `.sp`, `.r` extensions to guarantee responsive layouts across all device sizes and orientations.
-- [ ] Configure `flutter_gen` & `flutter_gen_runner` for strongly-typed, auto-generated asset references (`Assets.svg.flowfi.svg`).
-- [ ] Configure `flutter_localizations` & `intl` with ARB files (`lib/l10n/app_en.arb`) and zero hardcoded UI strings to support multi-language expansion cleanly.
-- [ ] Initialize Hive offline storage engine and local persistence repositories.
-- [ ] Build decoupled `ITransactionRepository` interface for future Firebase Cloud sync.
-- [ ] Create immutable domain models (`TransactionModel`, `CategoryModel`, `BudgetModel`, `SavingsGoalModel`) with `freezed` & `TransactionStatus.draft`.
-- [ ] Implement Cyber Mint & Sunset Coral dynamic token theme engine (`ThemeExtension<AppThemeColors>`).
-- [ ] Implement Lazy Monthly Data Caching engine (single-month in-memory buffer with date boundary queries).
-- [ ] Implement Dart Isolates background computation (`Isolate.run()` / `compute()`) for heavy JSON/analytics tasks.
-- [ ] Enforce Component-Based Widget Architecture with Flutter Hooks (`HookConsumerWidget` / `HookWidget` for controllers/animations) and strict `const` constructor usage.
-- [ ] Enforce Minimal Code Commenting standard (comments strictly on complex logic).
-- [ ] Build `MainNavigationScreen` container with fluid bottom navigation bar.
-- [ ] Build `DashboardScreen` (animated summary card, rolling digits, `fl_chart` donut graph, pending drafts banner, recent activity list).
-- [ ] Build `AddTransactionModal` (Expense/Income/Savings segmented switch, custom numeric keypad, category chips, date picker).
-- [ ] Build Native Biometric & Passcode App Lock (`SecurityController` + `local_auth` WhatsApp-style privacy).
-- [ ] Build Privacy-First On-Device Auto SMS Bank Expense Detector (100% offline parsing).
-- [ ] Build Auto-Parsed SMS Draft & 1-Tap Approval Review Workflow (`TransactionStatus.draft` -> `confirmed`).
-- [ ] Build Full Data Backup & Export Engine (JSON full snapshot backup/restore & CSV export).
-- [ ] Build User Profile Manager (optional Name/Email entry with auto-generated random username and random SVG avatar selection from 24 vector avatars in `assets/avatars/`).
-- [ ] Build Audio Chime Feedback engine (`audioplayers` + `assets/audio/expense_added.mp3`) with Settings toggle.
-- [ ] Build Dynamic App Version Display (`package_info_plus`) & Developer Credit Footer (*"Made with ❤️ by Yash Vishwakarma"*) in Settings.
+- [x] Configure **Flowfi** app branding & SVG vector asset pipeline (`assets/svg/flowfi.svg`, `flow.svg`, `fi.svg`, `fi_monochrome.svg`).
+- [x] Configure `flutter_screenutil` (`ScreenUtilInit`) with `.w`, `.h`, `.sp`, `.r` extensions to guarantee responsive layouts across all device sizes and orientations.
+- [x] Configure `flutter_gen` & `flutter_gen_runner` for strongly-typed, auto-generated asset references (`Assets.svg.flowfi.svg`).
+- [x] Configure `flutter_localizations` & `intl` with ARB files (`lib/l10n/app_en.arb`) and zero hardcoded UI strings to support multi-language expansion cleanly.
+- [x] Initialize Hive offline storage engine and local persistence repositories.
+- [x] Build decoupled `ITransactionRepository` interface for future Firebase Cloud sync.
+- [x] Create immutable domain models (`TransactionModel`, `CategoryModel`, `BudgetModel`, `SavingsGoalModel`) with `freezed` & `TransactionStatus.draft`.
+- [x] Implement Cyber Mint & Sunset Coral dynamic token theme engine (`ThemeExtension<AppThemeColors>`).
+- [x] Implement Lazy Monthly Data Caching engine (single-month in-memory buffer with date boundary queries).
+- [x] Implement Dart Isolates background computation (`Isolate.run()` / `compute()`) for heavy JSON/analytics tasks.
+- [x] Enforce Component-Based Widget Architecture with Flutter Hooks (`HookConsumerWidget` / `HookWidget` for controllers/animations) and strict `const` constructor usage.
+- [x] Enforce Minimal Code Commenting standard (comments strictly on complex logic).
+- [x] Build `MainNavigationScreen` container with fluid bottom navigation bar.
+- [x] Build `DashboardScreen` (animated summary card, rolling digits, `fl_chart` donut graph, pending drafts banner, recent activity list).
+- [x] Build `AddTransactionModal` (Expense/Income/Savings segmented switch, custom numeric keypad, category chips, date picker).
+- [x] Build Native Biometric & Passcode App Lock (`SecurityController` + `local_auth` WhatsApp-style privacy).
+- [x] Build Privacy-First On-Device Auto SMS Bank Expense Detector (100% offline parsing).
+- [x] Build Auto-Parsed SMS Draft & 1-Tap Approval Review Workflow (`TransactionStatus.draft` -> `confirmed`).
+- [x] Build Full Data Backup & Export Engine (JSON full snapshot backup/restore & CSV export).
+- [x] Build User Profile Manager (optional Name/Email entry with auto-generated random username and random SVG avatar selection from 24 vector avatars in `assets/avatars/`).
+- [x] Build Audio Chime Feedback engine (`audioplayers` + `assets/audio/expense_added.mp3`) with Settings toggle.
+- [x] Build Dynamic App Version Display (`package_info_plus`) & Developer Credit Footer (*"Made with ❤️ by Yash Vishwakarma"*) in Settings.
 - [ ] Build Firebase Firestore Account Migration Importer Pipeline.
-- [ ] Build `AnalyticsScreen` (historical cashflow trend bar/line graphs).
-- [ ] Build `CategoriesScreen` & category spending cap budget progress meters.
+- [x] Build `AnalyticsScreen` (historical cashflow trend bar/line graphs).
+- [x] Build `CategoriesScreen` & category spending cap budget progress meters.
 - [ ] Build `SavingsScreen` & savings target progress rings.
 - [ ] Build Themed Native Splash Screen (`flutter_native_splash`) & Animated In-App Splash Screen (`flutter_animate`).
 - [ ] Build First-Time Onboarding Flow & transparent permission request cards (Notifications, Auto-SMS, Biometrics).
 - [ ] Build Smart End-of-Day (EOD) Expense & Pending Draft Reminder System (`flutter_local_notifications`).
-- [ ] Implement Universal Viewport Lazy Loading (`ListView.builder`, `SliverList`) across all lists & media.
-- [ ] Implement Custom Animated Elastic Pull-to-Refresh with Cyber Mint spinner & haptic feedback.
-- [ ] Perform static code analysis verification (`flutter analyze`).
+- [x] Implement Universal Viewport Lazy Loading (`ListView.builder`, `SliverList`) across all lists & media.
+- [x] Implement Custom Animated Elastic Pull-to-Refresh with Cyber Mint spinner & haptic feedback.
+- [x] Perform static code analysis verification (`flutter analyze`).

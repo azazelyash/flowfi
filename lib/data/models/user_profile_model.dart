@@ -17,3 +17,8 @@ class UserProfileModel with _$UserProfileModel {
   factory UserProfileModel.fromJson(Map<String, dynamic> json) =>
       _$UserProfileModelFromJson(json);
 }
+
+extension UserProfileModelX on UserProfileModel {
+  String get avatarAsset => avatarSvgPath;
+  String get displayName => name ?? username;
+}

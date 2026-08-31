@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../data/datasources/local_data_source.dart';
 import '../data/models/budget_model.dart';
 import 'transaction_controller.dart';
@@ -23,7 +24,10 @@ class CategoryBudgetUsage {
 class BudgetController extends StateNotifier<List<BudgetModel>> {
   final LocalDataSource _localDataSource;
 
-  BudgetController(this._localDataSource) : super([]);
+  BudgetController(this._localDataSource) : super([]) {
+    final now = DateTime.now();
+    loadMonthBudgets(now.month, now.year);
+  }
 
   void loadMonthBudgets(int month, int year) {
     state = _localDataSource.getBudgetsForMonth(month, year);
@@ -32,6 +36,18 @@ class BudgetController extends StateNotifier<List<BudgetModel>> {
   Future<void> setBudget(BudgetModel budget) async {
     await _localDataSource.saveBudget(budget);
     loadMonthBudgets(budget.month, budget.year);
+  }
+
+  Future<void> setCategoryBudget(String categoryId, double limitAmount) async {
+    final now = DateTime.now();
+    final budget = BudgetModel(
+      id: '${categoryId}_${now.year}_${now.month}',
+      categoryId: categoryId,
+      limitAmount: limitAmount,
+      month: now.month,
+      year: now.year,
+    );
+    await setBudget(budget);
   }
 }
 
@@ -52,7 +68,7 @@ final categoryBudgetUsageProvider = Provider<List<CategoryBudgetUsage>>((ref) {
   return budgets.map((b) {
     return CategoryBudgetUsage(
       categoryId: b.categoryId,
-      limitAmount: b.limitAmount,
+      limitAmount: b.monthlyLimit,
       spentAmount: categorySpentMap[b.categoryId] ?? 0.0,
     );
   }).toList();

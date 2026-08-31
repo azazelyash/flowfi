@@ -6,7 +6,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../core/theme/app_colors.dart';
 import '../modals/add_transaction_modal.dart';
 import '../widgets/bouncy_pressable.dart';
+import 'analytics_screen.dart';
+import 'biometric_lock_screen.dart';
+import 'categories_screen.dart';
 import 'dashboard_screen.dart';
+import 'settings_screen.dart';
 
 class MainNavigationScreen extends HookWidget {
   const MainNavigationScreen({super.key});
@@ -17,9 +21,9 @@ class MainNavigationScreen extends HookWidget {
 
     final screens = const [
       DashboardScreen(),
-      _PlaceholderScreen(title: 'Analytics'),
-      _PlaceholderScreen(title: 'Categories'),
-      _PlaceholderScreen(title: 'Settings'),
+      AnalyticsScreen(),
+      CategoriesScreen(),
+      SettingsScreen(),
     ];
 
     final navItems = const [
@@ -29,8 +33,9 @@ class MainNavigationScreen extends HookWidget {
       _NavItemData(icon: Icons.settings_rounded, label: 'Settings'),
     ];
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
+    return BiometricLockScreen(
+      child: Scaffold(
+        backgroundColor: AppColors.background,
       // No bottomNavigationBar — use Stack so pill floats with no reserved space
       body: Stack(
         children: [
@@ -68,8 +73,9 @@ class MainNavigationScreen extends HookWidget {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 class _FloatingNavBar extends StatelessWidget {
@@ -256,38 +262,4 @@ class _NavItemData {
   const _NavItemData({required this.icon, required this.label});
 }
 
-class _PlaceholderScreen extends StatelessWidget {
-  final String title;
 
-  const _PlaceholderScreen({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.construction_rounded,
-                color: AppColors.textSecondary, size: 48.sp),
-            SizedBox(height: 16.h),
-            Text(
-              title,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 20.sp,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              'Coming soon in the next phase',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13.sp),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
