@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'core/theme/app_theme.dart';
 import 'data/datasources/hive_service.dart';
+import 'views/screens/main_navigation_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,14 +42,7 @@ class FlowfiApp extends StatelessWidget {
           home: child,
         );
       },
-      child: const Scaffold(
-        body: Center(
-          child: Text(
-            'Flowfi Initialized',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
-        ),
-      ),
+      child: const MainNavigationScreen(),
     );
   }
 }
