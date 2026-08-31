@@ -21,6 +21,7 @@ import '../modals/transaction_details_modal.dart';
 import '../widgets/animated_summary_card.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_month_picker_modal.dart';
+import '../widgets/custom_pull_to_refresh.dart';
 import '../widgets/transaction_tile.dart';
 import 'category_transactions_screen.dart';
 import 'draft_transactions_screen.dart';
@@ -54,16 +55,16 @@ class DashboardScreen extends HookConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: RefreshIndicator(
+        child: CustomPullToRefresh(
           onRefresh: () async {
             await ref
                 .read(transactionControllerProvider.notifier)
                 .refreshTransactions();
           },
-          backgroundColor: AppColors.surface,
-          color: AppColors.incomeGreen,
           child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
