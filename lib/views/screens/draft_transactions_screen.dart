@@ -225,25 +225,7 @@ class DraftTransactionsScreen extends HookConsumerWidget {
                         SizedBox(height: 12.h),
                         Row(
                           children: [
-                            // Type Badge
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 8.w, vertical: 4.h),
-                              decoration: BoxDecoration(
-                                color: amountColor.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(8.r),
-                              ),
-                              child: Text(
-                                draft.type.name[0].toUpperCase() +
-                                    draft.type.name.substring(1),
-                                style: TextStyle(
-                                  color: amountColor,
-                                  fontSize: 10.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: 6.w),
+
                             // Category Badge
                             Container(
                               padding: EdgeInsets.symmetric(
