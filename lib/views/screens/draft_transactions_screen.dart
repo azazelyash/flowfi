@@ -10,7 +10,6 @@ import '../../controllers/currency_controller.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/enums.dart';
-import '../../data/models/transaction_model.dart';
 import '../modals/add_transaction_modal.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_toast.dart';
@@ -78,10 +77,10 @@ class DraftTransactionsScreen extends HookConsumerWidget {
                   padding:
                       EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
                   decoration: BoxDecoration(
-                    color: AppColors.accentGreen.withOpacity(0.18),
+                    color: AppColors.accentGreen.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(10.r),
                     border: Border.all(
-                        color: AppColors.accentGreen.withOpacity(0.4),
+                        color: AppColors.accentGreen.withValues(alpha: 0.4),
                         width: 1.w),
                   ),
                   child: Text(
@@ -141,6 +140,15 @@ class DraftTransactionsScreen extends HookConsumerWidget {
                   );
                   final catColor = Color(category.colorHex);
 
+                  final isExpense = draft.type == TransactionType.expense;
+                  final isSavings = draft.type == TransactionType.savings;
+                  final amountColor = isExpense
+                      ? AppColors.expenseRed
+                      : isSavings
+                          ? AppColors.savingsIndigo
+                          : AppColors.incomeGreen;
+                  final sign = isExpense ? '-' : '+';
+
                   return Container(
                     margin: EdgeInsets.only(bottom: 12.h),
                     padding: EdgeInsets.all(16.r),
@@ -151,7 +159,7 @@ class DraftTransactionsScreen extends HookConsumerWidget {
                           Border.all(color: AppColors.cardBorder, width: 1.w),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.3),
+                          color: Colors.black.withValues(alpha: 0.3),
                           blurRadius: 12.r,
                           offset: Offset(0, 4.h),
                         ),
@@ -166,7 +174,7 @@ class DraftTransactionsScreen extends HookConsumerWidget {
                               width: 40.r,
                               height: 40.r,
                               decoration: BoxDecoration(
-                                color: catColor.withOpacity(0.15),
+                                color: catColor.withValues(alpha: 0.15),
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -181,7 +189,9 @@ class DraftTransactionsScreen extends HookConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    draft.note ?? 'Auto SMS Draft',
+                                    draft.note.isNotEmpty
+                                        ? draft.note
+                                        : 'Auto SMS Draft',
                                     style: TextStyle(
                                       color: AppColors.textPrimary,
                                       fontSize: 14.sp,
@@ -201,9 +211,9 @@ class DraftTransactionsScreen extends HookConsumerWidget {
                               ),
                             ),
                             Text(
-                              '-$currencySymbol${draft.amount.toStringAsFixed(2)}',
+                              '$sign$currencySymbol${draft.amount.toStringAsFixed(2)}',
                               style: TextStyle(
-                                color: AppColors.expenseRed,
+                                color: amountColor,
                                 fontSize: 16.sp,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -215,11 +225,31 @@ class DraftTransactionsScreen extends HookConsumerWidget {
                         SizedBox(height: 12.h),
                         Row(
                           children: [
+                            // Type Badge
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 8.w, vertical: 4.h),
+                              decoration: BoxDecoration(
+                                color: amountColor.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(8.r),
+                              ),
+                              child: Text(
+                                draft.type.name[0].toUpperCase() +
+                                    draft.type.name.substring(1),
+                                style: TextStyle(
+                                  color: amountColor,
+                                  fontSize: 10.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 6.w),
+                            // Category Badge
                             Container(
                               padding: EdgeInsets.symmetric(
                                   horizontal: 10.w, vertical: 4.h),
                               decoration: BoxDecoration(
-                                color: catColor.withOpacity(0.15),
+                                color: catColor.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(8.r),
                               ),
                               child: Text(
@@ -239,10 +269,10 @@ class DraftTransactionsScreen extends HookConsumerWidget {
                                 padding: EdgeInsets.symmetric(
                                     horizontal: 10.w, vertical: 6.h),
                                 decoration: BoxDecoration(
-                                  color: AppColors.accentGreen.withOpacity(0.15),
+                                  color: AppColors.accentGreen.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(10.r),
                                   border: Border.all(
-                                      color: AppColors.accentGreen.withOpacity(0.4), width: 1.w),
+                                      color: AppColors.accentGreen.withValues(alpha: 0.4), width: 1.w),
                                 ),
                                 child: Text(
                                   'Edit',
@@ -320,7 +350,7 @@ class DraftTransactionsScreen extends HookConsumerWidget {
                                   boxShadow: [
                                     BoxShadow(
                                       color:
-                                          AppColors.accentGreen.withOpacity(0.3),
+                                          AppColors.accentGreen.withValues(alpha: 0.3),
                                       blurRadius: 8.r,
                                       offset: Offset(0, 2.h),
                                     ),
