@@ -42,6 +42,7 @@ class SettingsScreen extends HookConsumerWidget {
       PackageInfo.fromPlatform().then((info) {
         appVersionState.value = info.version;
       }).catchError((_) {});
+      ref.read(notificationPreferencesProvider.notifier).initSettings();
       return null;
     }, const []);
 

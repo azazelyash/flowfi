@@ -5,6 +5,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+
+import '../../controllers/notification_preferences_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/datasources/hive_service.dart';
 import '../../services/notification_service.dart';
@@ -12,11 +15,11 @@ import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_toast.dart';
 import 'main_navigation_screen.dart';
 
-class OnboardingScreen extends HookWidget {
+class OnboardingScreen extends HookConsumerWidget {
   const OnboardingScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final pageController = usePageController();
     final currentPage = useState<int>(0);
 
@@ -211,6 +214,9 @@ class OnboardingScreen extends HookWidget {
                             onGrantTap: () async {
                               final status = await Permission.sms.request();
                               smsGranted.value = status.isGranted;
+                              await ref
+                                  .read(notificationPreferencesProvider.notifier)
+                                  .setAutoSmsEnabled(status.isGranted);
                               if (context.mounted) {
                                 CustomToast.show(
                                   context,
@@ -237,9 +243,12 @@ class OnboardingScreen extends HookWidget {
                             isGranted: notifGranted.value,
                             onGrantTap: () async {
                               await NotificationService.requestPermissions();
-                              await NotificationService.scheduleDailyReminder();
-                              final status = await Permission.notification.isGranted;
+                              final status =
+                                  await Permission.notification.isGranted;
                               notifGranted.value = status;
+                              await ref
+                                  .read(notificationPreferencesProvider.notifier)
+                                  .setDailyReminderEnabled(status);
                               if (context.mounted) {
                                 CustomToast.show(
                                   context,

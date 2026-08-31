@@ -59,7 +59,9 @@ class NotificationPreferencesController
         state = state.copyWith(isDailyReminderEnabled: false);
         return false;
       }
-      await NotificationService.scheduleDailyReminder();
+      try {
+        await NotificationService.scheduleDailyReminder();
+      } catch (_) {}
     } else {
       await NotificationService.cancelDailyReminder();
     }
@@ -67,6 +69,18 @@ class NotificationPreferencesController
     await HiveService.settingsBox.put('daily_reminder_enabled', enabled);
     state = state.copyWith(isDailyReminderEnabled: enabled);
     return enabled;
+  }
+
+  Future<void> setDailyReminderEnabled(bool enabled) async {
+    await HiveService.settingsBox.put('daily_reminder_enabled', enabled);
+    if (enabled) {
+      try {
+        await NotificationService.scheduleDailyReminder();
+      } catch (_) {}
+    } else {
+      await NotificationService.cancelDailyReminder();
+    }
+    state = state.copyWith(isDailyReminderEnabled: enabled);
   }
 
   Future<bool> toggleAutoSms(bool enabled) async {
@@ -81,6 +95,11 @@ class NotificationPreferencesController
     await HiveService.settingsBox.put('auto_sms_enabled', enabled);
     state = state.copyWith(isAutoSmsEnabled: enabled);
     return enabled;
+  }
+
+  Future<void> setAutoSmsEnabled(bool enabled) async {
+    await HiveService.settingsBox.put('auto_sms_enabled', enabled);
+    state = state.copyWith(isAutoSmsEnabled: enabled);
   }
 }
 

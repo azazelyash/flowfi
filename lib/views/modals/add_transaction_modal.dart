@@ -238,7 +238,7 @@ class AddTransactionModal extends HookConsumerWidget {
             height: 40.h,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              padding: EdgeInsets.symmetric(horizontal: 20.w),
               itemCount: filteredCategories.length,
               itemBuilder: (context, index) {
                 final cat = filteredCategories[index];
@@ -298,11 +298,11 @@ class AddTransactionModal extends HookConsumerWidget {
               ),
             ),
           ),
-          const Spacer(),
+          SizedBox(height: 16.h),
 
           // Numeric Keypad Grid
           _Keypad(onKeyTap: onKeyTap),
-          SizedBox(height: 14.h),
+          SizedBox(height: 16.h),
 
           // Save Button
           Padding(
@@ -337,7 +337,7 @@ class AddTransactionModal extends HookConsumerWidget {
               ),
             ),
           ),
-          SizedBox(height: 20.h + MediaQuery.of(context).padding.bottom),
+          SizedBox(height: 16.h + MediaQuery.of(context).padding.bottom),
         ],
       ),
     );
@@ -391,14 +391,14 @@ class _Keypad extends StatelessWidget {
     final keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '<'];
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 30.w),
+      padding: EdgeInsets.symmetric(horizontal: 20.w),
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
-          childAspectRatio: 2.2,
-          crossAxisSpacing: 16.w,
+          childAspectRatio: 2.3,
+          crossAxisSpacing: 12.w,
           mainAxisSpacing: 10.h,
         ),
         itemCount: keys.length,

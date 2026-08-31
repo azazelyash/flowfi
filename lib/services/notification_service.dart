@@ -150,16 +150,30 @@ class NotificationService {
 
     final nextReminderDate = getNext9PmReminderTime();
 
-    await _notifications.zonedSchedule(
-      id: 101,
-      title: 'Flowfi Daily Reminder 🌙',
-      body:
-          'No expenses logged today! (Target: 9:00 PM). Have you spent anything today? Tap to record.',
-      scheduledDate: tz.TZDateTime.from(nextReminderDate, tz.local),
-      notificationDetails: details,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
+    try {
+      await _notifications.zonedSchedule(
+        id: 101,
+        title: 'Flowfi Daily Reminder 🌙',
+        body:
+            'No expenses logged today! (Target: 9:00 PM). Have you spent anything today? Tap to record.',
+        scheduledDate: tz.TZDateTime.from(nextReminderDate, tz.local),
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (_) {
+      // Fallback to inexact scheduling if exact alarm permission is restricted
+      await _notifications.zonedSchedule(
+        id: 101,
+        title: 'Flowfi Daily Reminder 🌙',
+        body:
+            'No expenses logged today! (Target: 9:00 PM). Have you spent anything today? Tap to record.',
+        scheduledDate: tz.TZDateTime.from(nextReminderDate, tz.local),
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.inexact,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    }
   }
 
   static bool _checkIfTransactionLoggedToday() {
