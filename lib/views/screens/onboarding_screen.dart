@@ -291,14 +291,6 @@ class OnboardingScreen extends HookWidget {
                       curve: Curves.easeOutCubic,
                     );
                   } else {
-                    // Auto request missing permissions on finish if not granted
-                    if (!smsGranted.value) {
-                      await Permission.sms.request();
-                    }
-                    if (!notifGranted.value) {
-                      await NotificationService.requestPermissions();
-                      await NotificationService.scheduleDailyReminder();
-                    }
                     finishOnboarding();
                   }
                 },
@@ -395,34 +387,32 @@ class _PermissionCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          title,
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 3.h),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 6.w, vertical: 2.h),
+                      decoration: BoxDecoration(
+                        color: AppColors.accentGreen.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(6.r),
+                      ),
+                      child: Text(
+                        tag,
+                        style: TextStyle(
+                          color: AppColors.accentGreen,
+                          fontSize: 9.sp,
+                          fontWeight: FontWeight.bold,
                         ),
-                        SizedBox(width: 6.w),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 6.w, vertical: 2.h),
-                          decoration: BoxDecoration(
-                            color: AppColors.accentGreen.withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(6.r),
-                          ),
-                          child: Text(
-                            tag,
-                            style: TextStyle(
-                              color: AppColors.accentGreen,
-                              fontSize: 9.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                 ),

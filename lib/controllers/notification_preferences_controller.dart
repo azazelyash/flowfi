@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../data/datasources/hive_service.dart';
 import '../services/notification_service.dart';
 
@@ -7,8 +8,8 @@ class NotificationPreferencesState {
   final bool isAutoSmsEnabled;
 
   const NotificationPreferencesState({
-    this.isDailyReminderEnabled = true,
-    this.isAutoSmsEnabled = true,
+    this.isDailyReminderEnabled = false,
+    this.isAutoSmsEnabled = false,
   });
 
   NotificationPreferencesState copyWith({
@@ -16,7 +17,8 @@ class NotificationPreferencesState {
     bool? isAutoSmsEnabled,
   }) {
     return NotificationPreferencesState(
-      isDailyReminderEnabled: isDailyReminderEnabled ?? this.isDailyReminderEnabled,
+      isDailyReminderEnabled:
+          isDailyReminderEnabled ?? this.isDailyReminderEnabled,
       isAutoSmsEnabled: isAutoSmsEnabled ?? this.isAutoSmsEnabled,
     );
   }
@@ -29,31 +31,56 @@ class NotificationPreferencesController
     initSettings();
   }
 
-  void initSettings() {
-    final reminderEnabled =
-        HiveService.settingsBox.get('daily_reminder_enabled', defaultValue: true) as bool;
-    final smsEnabled =
-        HiveService.settingsBox.get('auto_sms_enabled', defaultValue: true) as bool;
+  Future<void> initSettings() async {
+    final smsStatus = await Permission.sms.isGranted;
+    final notifStatus = await Permission.notification.isGranted;
+
+    final savedReminder =
+        HiveService.settingsBox.get('daily_reminder_enabled') as bool?;
+    final savedSms =
+        HiveService.settingsBox.get('auto_sms_enabled') as bool?;
+
+    // If permission is not granted, feature is disabled by default!
+    final isReminderOn = (savedReminder ?? notifStatus) && notifStatus;
+    final isSmsOn = (savedSms ?? smsStatus) && smsStatus;
+
     state = NotificationPreferencesState(
-      isDailyReminderEnabled: reminderEnabled,
-      isAutoSmsEnabled: smsEnabled,
+      isDailyReminderEnabled: isReminderOn,
+      isAutoSmsEnabled: isSmsOn,
     );
   }
 
-  Future<void> toggleDailyReminder(bool enabled) async {
-    await HiveService.settingsBox.put('daily_reminder_enabled', enabled);
-    state = state.copyWith(isDailyReminderEnabled: enabled);
+  Future<bool> toggleDailyReminder(bool enabled) async {
     if (enabled) {
       await NotificationService.requestPermissions();
+      final isGranted = await Permission.notification.isGranted;
+      if (!isGranted) {
+        await HiveService.settingsBox.put('daily_reminder_enabled', false);
+        state = state.copyWith(isDailyReminderEnabled: false);
+        return false;
+      }
       await NotificationService.scheduleDailyReminder();
     } else {
       await NotificationService.cancelDailyReminder();
     }
+
+    await HiveService.settingsBox.put('daily_reminder_enabled', enabled);
+    state = state.copyWith(isDailyReminderEnabled: enabled);
+    return enabled;
   }
 
-  Future<void> toggleAutoSms(bool enabled) async {
+  Future<bool> toggleAutoSms(bool enabled) async {
+    if (enabled) {
+      final status = await Permission.sms.request();
+      if (!status.isGranted) {
+        await HiveService.settingsBox.put('auto_sms_enabled', false);
+        state = state.copyWith(isAutoSmsEnabled: false);
+        return false;
+      }
+    }
     await HiveService.settingsBox.put('auto_sms_enabled', enabled);
     state = state.copyWith(isAutoSmsEnabled: enabled);
+    return enabled;
   }
 }
 

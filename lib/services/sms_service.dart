@@ -90,8 +90,8 @@ class SmsService {
   }
 
   /// Requests SMS permission and scans recent inbox messages for bank debits/credits.
-  /// Returns a list of newly discovered [TransactionModel] drafts.
-  static Future<List<TransactionModel>> scanBankSms({
+  /// Returns a list of newly discovered [TransactionModel] drafts, or `null` if permission is denied.
+  static Future<List<TransactionModel>?> scanBankSms({
     required List<CategoryModel> availableCategories,
     required String currencySymbol,
     required List<TransactionModel> existingTransactions,
@@ -99,7 +99,7 @@ class SmsService {
     final status = await Permission.sms.status;
     if (!status.isGranted) {
       final requested = await Permission.sms.request();
-      if (!requested.isGranted) return [];
+      if (!requested.isGranted) return null;
     }
 
     try {

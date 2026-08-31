@@ -92,7 +92,7 @@ class TransactionController extends StateNotifier<TransactionState> {
     await loadMonthTransactions(state.selectedMonth);
   }
 
-  Future<int> scanSmsDrafts({
+  Future<int?> scanSmsDrafts({
     required List<CategoryModel> categories,
     required String currencySymbol,
   }) async {
@@ -101,6 +101,8 @@ class TransactionController extends StateNotifier<TransactionState> {
       currencySymbol: currencySymbol,
       existingTransactions: state.allTransactionsList,
     );
+
+    if (drafts == null) return null;
 
     if (drafts.isNotEmpty) {
       await loadMonthTransactions(state.selectedMonth);

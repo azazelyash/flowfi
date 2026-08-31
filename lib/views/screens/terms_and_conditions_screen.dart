@@ -1,0 +1,219 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../../core/theme/app_colors.dart';
+
+class TermsAndConditionsScreen extends StatelessWidget {
+  const TermsAndConditionsScreen({super.key});
+
+  static Future<void> navigate(BuildContext context) {
+    return Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const TermsAndConditionsScreen()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_rounded,
+              color: AppColors.textPrimary, size: 22.sp),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(
+          'Terms & Conditions',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 18.sp,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Terms Banner
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(18.r),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(20.r),
+                  border: Border.all(
+                    color: AppColors.primaryMint.withOpacity(0.4),
+                    width: 1.w,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44.r,
+                      height: 44.r,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryMint.withOpacity(0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.gavel_rounded,
+                          color: AppColors.primaryMint, size: 22.sp),
+                    ),
+                    SizedBox(width: 14.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'User Agreement',
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 2.h),
+                          Text(
+                            'Please review the terms of service governing your use of Flowfi.',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 11.sp,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              SizedBox(height: 24.h),
+
+              const _TermsSection(
+                number: '1',
+                title: 'Acceptance of Terms',
+                content:
+                    'By downloading, installing, or using Flowfi ("Application"), you agree to be bound by these Terms & Conditions. If you do not agree to these terms, please do not use the Application.',
+              ),
+
+              const _TermsSection(
+                number: '2',
+                title: 'License & Offline Use',
+                content:
+                    'Flowfi grants you a personal, non-exclusive, non-transferable, revocable license to install and use the Application strictly for personal, non-commercial financial tracking on your personal mobile devices.',
+              ),
+
+              const _TermsSection(
+                number: '3',
+                title: 'Financial Disclaimer',
+                content:
+                    'Flowfi is an offline budgeting and expense tracking tool designed for personal reference only. Flowfi is not a licensed financial institution, bank, investment advisor, or tax consultancy. All calculations (including safe spend, cashflow trends, and currency conversions) are estimates provided for informational convenience.',
+              ),
+
+              const _TermsSection(
+                number: '4',
+                title: 'SMS Parsing & User Review',
+                content:
+                    'Auto-detected SMS drafts generated by the Application are computer-parsed estimates. Users are solely responsible for reviewing, verifying, editing, or approving all draft entries before confirming them into their transaction history.',
+              ),
+
+              const _TermsSection(
+                number: '5',
+                title: 'User Data Backups & Device Responsibility',
+                content:
+                    'Because Flowfi operates 100% offline without cloud servers, you are solely responsible for maintaining backup copies of your local database using the built-in JSON/CSV export feature. Flowfi is not liable for data loss resulting from device malfunction, OS resets, or uninstallation.',
+              ),
+
+              const _TermsSection(
+                number: '6',
+                title: 'Intellectual Property',
+                content:
+                    'All code, design assets, branding, and interfaces within Flowfi are the intellectual property of Yash Vishwakarma. All rights reserved.',
+              ),
+
+              SizedBox(height: 30.h),
+            ],
+          ).animate().fadeIn(duration: 300.ms),
+        ),
+      ),
+    );
+  }
+}
+
+class _TermsSection extends StatelessWidget {
+  final String number;
+  final String title;
+  final String content;
+
+  const _TermsSection({
+    required this.number,
+    required this.title,
+    required this.content,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 20.h),
+      child: Container(
+        padding: EdgeInsets.all(16.r),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(color: AppColors.cardBorder, width: 1.w),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 26.r,
+                  height: 26.r,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryMint.withOpacity(0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    number,
+                    style: TextStyle(
+                      color: AppColors.primaryMint,
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 10.h),
+            Text(
+              content,
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12.sp,
+                height: 1.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
