@@ -89,15 +89,17 @@ class AnimatedSplashScreen extends HookWidget {
     }, [upgrader]);
 
     return Scaffold(
-        backgroundColor: AppColors.background,
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Clean Logo (No green halo or background circle)
-              SizedBox(
-                width: 150.w,
-                height: 54.h,
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const Spacer(),
+
+            // Clean Brand Logo (No container boxes or harsh glows)
+            Center(
+              child: SizedBox(
+                width: 160.w,
+                height: 58.h,
                 child: SvgPicture.asset(
                   AppAssets.flowfiLogo,
                   fit: BoxFit.contain,
@@ -113,28 +115,55 @@ class AnimatedSplashScreen extends HookWidget {
                   .slideY(
                     duration: 650.ms,
                     curve: Curves.easeOutCubic,
-                    begin: 0.05,
+                    begin: 0.04,
                     end: 0,
                   )
                   .fadeIn(duration: 600.ms),
+            ),
 
-              SizedBox(height: 14.h),
+            SizedBox(height: 14.h),
 
-              // Minimalist Tagline
-              Text(
-                'Offline-First Cashflow & Expense Tracker',
-                style: TextStyle(
-                  color: AppColors.textSecondary.withValues(alpha: 0.8),
-                  fontSize: 12.sp,
-                  letterSpacing: 0.5,
-                  fontWeight: FontWeight.w400,
+            // Minimalist Tagline
+            Text(
+              'Offline-First Cashflow & Expense Tracker',
+              style: TextStyle(
+                color: AppColors.textSecondary.withValues(alpha: 0.75),
+                fontSize: 12.sp,
+                letterSpacing: 0.6,
+                fontWeight: FontWeight.w400,
+              ),
+            )
+                .animate()
+                .fadeIn(duration: 600.ms, delay: 250.ms)
+                .slideY(
+                  duration: 600.ms,
+                  delay: 250.ms,
+                  begin: 0.2,
+                  end: 0,
+                  curve: Curves.easeOutCubic,
                 ),
-              )
-                  .animate()
-                  .fadeIn(duration: 600.ms, delay: 250.ms),
-            ],
-          ),
+
+            const Spacer(),
+
+            // Sleek Subtle Loading Indicator
+            SizedBox(
+              width: 32.w,
+              height: 2.h,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(1.r),
+                child: LinearProgressIndicator(
+                  backgroundColor: AppColors.surface,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    AppColors.primaryMint.withValues(alpha: 0.8),
+                  ),
+                ),
+              ),
+            ).animate().fadeIn(duration: 500.ms, delay: 400.ms),
+
+            SizedBox(height: 28.h),
+          ],
         ),
-      );
+      ),
+    );
   }
 }
