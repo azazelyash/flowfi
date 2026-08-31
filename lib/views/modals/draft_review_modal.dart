@@ -345,3 +345,71 @@ class DraftReviewModal extends HookConsumerWidget {
         .fadeIn(duration: 300.ms);
   }
 }
+
+class DraftPendingBanner extends HookConsumerWidget {
+  final VoidCallback onTapReview;
+
+  const DraftPendingBanner({super.key, required this.onTapReview});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final txState = ref.watch(transactionControllerProvider);
+    final drafts = txState.draftTransactions;
+
+    if (drafts.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: 16.h),
+      child: BouncyPressable(
+        onTap: onTapReview,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+          decoration: BoxDecoration(
+            color: AppColors.accentGreen.withOpacity(0.14),
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(
+                color: AppColors.accentGreen.withOpacity(0.4), width: 1.w),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(6.r),
+                decoration: BoxDecoration(
+                  color: AppColors.accentGreen.withOpacity(0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.mark_email_unread_rounded,
+                    color: AppColors.accentGreen, size: 18.sp),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${drafts.length} SMS Draft Pending',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      'Tap to review and approve auto-logged transactions',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.sp,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded,
+                  color: AppColors.accentGreen, size: 20.sp),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

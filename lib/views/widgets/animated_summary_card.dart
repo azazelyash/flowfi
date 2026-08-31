@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
+
 import '../../controllers/currency_controller.dart';
 import '../../controllers/summary_controller.dart';
 import '../../core/theme/app_colors.dart';
@@ -14,94 +15,127 @@ class AnimatedSummaryCard extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final summaryAsync = ref.watch(monthlySummaryProvider);
     final currencySymbol = ref.watch(currencySymbolProvider);
-    final currencyFormatter = NumberFormat.currency(symbol: currencySymbol, decimalDigits: 2);
 
     return summaryAsync.when(
-      data: (summary) => Container(
-        padding: EdgeInsets.all(20.r),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: AppColors.cardBorder, width: 1.w),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.3),
-              blurRadius: 15.r,
-              offset: Offset(0, 8.h),
+      data: (summary) {
+        final isPositive = summary.netSavings >= 0;
+        final accentColor =
+            isPositive ? AppColors.incomeGreen : AppColors.expenseRed;
+
+        return Container(
+          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 22.h),
+          decoration: BoxDecoration(
+            color: const Color(0xFF141E2F).withOpacity(0.96),
+            borderRadius: BorderRadius.circular(24.r),
+            border: Border.all(
+              color: accentColor.withOpacity(0.25),
+              width: 1.w,
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'NET SAVINGS',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.2,
-                  ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.4),
+                blurRadius: 20.r,
+                offset: Offset(0, 8.h),
+              ),
+              BoxShadow(
+                color: accentColor.withOpacity(0.08),
+                blurRadius: 24.r,
+                spreadRadius: -2.r,
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              // Center Aligned Header Title
+              Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6.r,
+                      height: 6.r,
+                      decoration: BoxDecoration(
+                        color: accentColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    SizedBox(width: 6.w),
+                    Text(
+                      'NET SAVINGS',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentGreen.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                  child: Text(
-                    'Safe Spend: ${currencyFormatter.format(summary.safeSpendDaily)}/day',
-                    style: TextStyle(
-                      color: AppColors.accentGreen,
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w600,
+              ),
+
+              SizedBox(height: 10.h),
+
+              // Center Aligned Animated Counter Amount
+              Center(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: summary.netSavings),
+                  duration: const Duration(milliseconds: 1200),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, child) {
+                    final formattedVal = NumberFormat.currency(
+                      symbol: currencySymbol,
+                      decimalDigits: 2,
+                    ).format(value);
+
+                    return Text(
+                      formattedVal,
+                      style: TextStyle(
+                        color: accentColor,
+                        fontSize: 44.sp,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              SizedBox(height: 22.h),
+              Divider(color: AppColors.cardBorder.withOpacity(0.6), height: 1.h),
+              SizedBox(height: 18.h),
+
+              // Income & Expense Sub-stats Row
+              Row(
+                children: [
+                  Expanded(
+                    child: _SummaryStatItem(
+                      label: 'INCOME',
+                      amount: summary.totalIncome,
+                      currencySymbol: currencySymbol,
+                      color: AppColors.incomeGreen,
+                      icon: Icons.arrow_downward_rounded,
                     ),
                   ),
-                ),
-              ],
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              currencyFormatter.format(summary.netSavings),
-              style: TextStyle(
-                color: summary.netSavings >= 0 ? AppColors.incomeGreen : AppColors.expenseRed,
-                fontSize: 32.sp,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
+                  Container(
+                    width: 1.w,
+                    height: 38.h,
+                    color: AppColors.cardBorder.withOpacity(0.7),
+                  ),
+                  Expanded(
+                    child: _SummaryStatItem(
+                      label: 'EXPENSES',
+                      amount: summary.totalExpenses,
+                      currencySymbol: currencySymbol,
+                      color: AppColors.expenseRed,
+                      icon: Icons.arrow_upward_rounded,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            SizedBox(height: 20.h),
-            Row(
-              children: [
-                Expanded(
-                  child: _SummaryStatItem(
-                    label: 'INCOME',
-                    amount: currencyFormatter.format(summary.totalIncome),
-                    color: AppColors.accentGreen,
-                    icon: Icons.arrow_downward_rounded,
-                  ),
-                ),
-                Container(
-                  width: 1.w,
-                  height: 40.h,
-                  color: AppColors.cardBorder,
-                ),
-                Expanded(
-                  child: _SummaryStatItem(
-                    label: 'EXPENSES',
-                    amount: currencyFormatter.format(summary.totalExpenses),
-                    color: AppColors.expenseRed,
-                    icon: Icons.arrow_upward_rounded,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
       loading: () => const ShimmerSummaryCard(),
       error: (e, st) => const SizedBox.shrink(),
     );
@@ -110,13 +144,15 @@ class AnimatedSummaryCard extends HookConsumerWidget {
 
 class _SummaryStatItem extends StatelessWidget {
   final String label;
-  final String amount;
+  final double amount;
+  final String currencySymbol;
   final Color color;
   final IconData icon;
 
   const _SummaryStatItem({
     required this.label,
     required this.amount,
+    required this.currencySymbol,
     required this.color,
     required this.icon,
   });
@@ -128,26 +164,46 @@ class _SummaryStatItem extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 14.sp, color: color),
-            SizedBox(width: 4.w),
+            Container(
+              padding: EdgeInsets.all(3.r),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 12.sp),
+            ),
+            SizedBox(width: 6.w),
             Text(
               label,
               style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w600,
+                color: AppColors.textMuted,
+                fontSize: 10.sp,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.8,
               ),
             ),
           ],
         ),
-        SizedBox(height: 4.h),
-        Text(
-          amount,
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w700,
-          ),
+        SizedBox(height: 6.h),
+        TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: amount),
+          duration: const Duration(milliseconds: 1000),
+          curve: Curves.easeOutCubic,
+          builder: (context, val, _) {
+            final formatted = NumberFormat.currency(
+              symbol: currencySymbol,
+              decimalDigits: 2,
+            ).format(val);
+
+            return Text(
+              formatted,
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 15.sp,
+                fontWeight: FontWeight.bold,
+              ),
+            );
+          },
         ),
       ],
     );

@@ -27,11 +27,11 @@ class SettingsScreen extends HookConsumerWidget {
     final audioState = ref.watch(audioControllerProvider);
     final securityState = ref.watch(securityControllerProvider);
 
-    final appVersionState = useState<String>('1.0.0 (1)');
+    final appVersionState = useState<String>('1.0.0');
 
     useEffect(() {
       PackageInfo.fromPlatform().then((info) {
-        appVersionState.value = '${info.version} (${info.buildNumber})';
+        appVersionState.value = info.version;
       }).catchError((_) {});
       return null;
     }, const []);

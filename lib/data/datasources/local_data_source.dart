@@ -19,6 +19,10 @@ class LocalDataSource {
     }).toList();
   }
 
+  List<TransactionModel> getAllTransactions() {
+    return HiveService.transactionsBox.values.toList();
+  }
+
   Future<void> saveTransaction(TransactionModel transaction) async {
     await HiveService.transactionsBox.put(transaction.id, transaction);
   }

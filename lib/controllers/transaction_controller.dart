@@ -12,22 +12,26 @@ final transactionRepositoryProvider = Provider<ITransactionRepository>((ref) {
 class TransactionState {
   final DateTime selectedMonth;
   final List<TransactionModel> transactions;
+  final List<TransactionModel> allTransactionsList;
   final bool isLoading;
 
   const TransactionState({
     required this.selectedMonth,
     required this.transactions,
+    this.allTransactionsList = const [],
     this.isLoading = false,
   });
 
   TransactionState copyWith({
     DateTime? selectedMonth,
     List<TransactionModel>? transactions,
+    List<TransactionModel>? allTransactionsList,
     bool? isLoading,
   }) {
     return TransactionState(
       selectedMonth: selectedMonth ?? this.selectedMonth,
       transactions: transactions ?? this.transactions,
+      allTransactionsList: allTransactionsList ?? this.allTransactionsList,
       isLoading: isLoading ?? this.isLoading,
     );
   }
@@ -37,6 +41,9 @@ class TransactionState {
 
   List<TransactionModel> get draftTransactions =>
       transactions.where((t) => t.status == TransactionStatus.draft).toList();
+
+  List<TransactionModel> get allTransactions =>
+      allTransactionsList.where((t) => t.status == TransactionStatus.confirmed).toList();
 }
 
 class TransactionController extends StateNotifier<TransactionState> {
@@ -50,7 +57,16 @@ class TransactionController extends StateNotifier<TransactionState> {
   Future<void> loadMonthTransactions(DateTime monthDate) async {
     state = state.copyWith(isLoading: true, selectedMonth: monthDate);
     final txs = await _repository.getTransactionsForMonth(monthDate);
-    state = state.copyWith(transactions: txs, isLoading: false);
+    final all = await _repository.getAllTransactions();
+    state = state.copyWith(
+      transactions: txs,
+      allTransactionsList: all,
+      isLoading: false,
+    );
+  }
+
+  Future<void> refreshTransactions() async {
+    await loadMonthTransactions(state.selectedMonth);
   }
 
   Future<void> changeMonth(DateTime newMonth) async {

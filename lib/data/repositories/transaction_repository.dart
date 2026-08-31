@@ -13,6 +13,11 @@ class TransactionRepository implements ITransactionRepository {
   }
 
   @override
+  Future<List<TransactionModel>> getAllTransactions() async {
+    return _localDataSource.getAllTransactions();
+  }
+
+  @override
   Future<void> saveTransaction(TransactionModel transaction) async {
     await _localDataSource.saveTransaction(transaction);
   }

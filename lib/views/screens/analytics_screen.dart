@@ -160,60 +160,118 @@ class AnalyticsScreen extends HookConsumerWidget {
                       ],
                     ),
                     SizedBox(height: 20.h),
-                    SizedBox(
-                      height: 160.h,
-                      child: BarChart(
-                        BarChartData(
-                          alignment: BarChartAlignment.spaceAround,
-                          maxY: (totalIncome > totalExpense ? totalIncome : totalExpense) * 1.25 + 100,
-                          barTouchData: BarTouchData(enabled: true),
-                          titlesData: FlTitlesData(
-                            show: true,
-                            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                            bottomTitles: AxisTitles(
-                              sideTitles: SideTitles(
-                                showTitles: true,
-                                getTitlesWidget: (val, meta) {
-                                  if (val.toInt() == 0) {
-                                    return Text('Income', style: TextStyle(color: AppColors.textSecondary, fontSize: 11.sp));
-                                  } else {
-                                    return Text('Expense', style: TextStyle(color: AppColors.textSecondary, fontSize: 11.sp));
-                                  }
+                    // Build daily spots for cumulative line chart
+                    Builder(builder: (context) {
+                      final daysInMonth = DateTime(selectedMonth.year, selectedMonth.month + 1, 0).day;
+                      final List<FlSpot> incomeSpots = [];
+                      final List<FlSpot> expenseSpots = [];
+
+                      double accumIncome = 0.0;
+                      double accumExpense = 0.0;
+
+                      for (int day = 1; day <= daysInMonth; day++) {
+                        for (final tx in confirmedTxs) {
+                          if (tx.date.day == day) {
+                            if (tx.type == TransactionType.income) accumIncome += tx.amount;
+                            if (tx.type == TransactionType.expense) accumExpense += tx.amount;
+                          }
+                        }
+                        incomeSpots.add(FlSpot(day.toDouble(), accumIncome));
+                        expenseSpots.add(FlSpot(day.toDouble(), accumExpense));
+                      }
+
+                      final maxY = (accumIncome > accumExpense ? accumIncome : accumExpense);
+                      final chartMaxY = maxY > 0 ? maxY * 1.2 : 500.0;
+
+                      return SizedBox(
+                        height: 180.h,
+                        child: LineChart(
+                          LineChartData(
+                            minX: 1,
+                            maxX: daysInMonth.toDouble(),
+                            minY: 0,
+                            maxY: chartMaxY,
+                            gridData: FlGridData(
+                              show: true,
+                              drawVerticalLine: false,
+                              horizontalInterval: chartMaxY / 4,
+                              getDrawingHorizontalLine: (value) => FlLine(
+                                color: AppColors.cardBorder.withOpacity(0.5),
+                                strokeWidth: 1.w,
+                              ),
+                            ),
+                            titlesData: FlTitlesData(
+                              show: true,
+                              leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              bottomTitles: AxisTitles(
+                                sideTitles: SideTitles(
+                                  showTitles: true,
+                                  reservedSize: 22.h,
+                                  interval: (daysInMonth / 4).floorToDouble(),
+                                  getTitlesWidget: (val, meta) {
+                                    return Text(
+                                      'Day ${val.toInt()}',
+                                      style: TextStyle(
+                                        color: AppColors.textMuted,
+                                        fontSize: 10.sp,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                            borderData: FlBorderData(show: false),
+                            lineTouchData: LineTouchData(
+                              enabled: true,
+                              touchTooltipData: LineTouchTooltipData(
+                                getTooltipColor: (_) => const Color(0xFF141E2F).withOpacity(0.96),
+                                getTooltipItems: (touchedSpots) {
+                                  return touchedSpots.map((spot) {
+                                    final isInc = spot.barIndex == 0;
+                                    return LineTooltipItem(
+                                      '${isInc ? "Income" : "Expense"}: $currencySymbol${spot.y.toStringAsFixed(0)}',
+                                      TextStyle(
+                                        color: isInc ? AppColors.incomeGreen : AppColors.expenseRed,
+                                        fontSize: 11.sp,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    );
+                                  }).toList();
                                 },
                               ),
                             ),
+                            lineBarsData: [
+                              LineChartBarData(
+                                spots: incomeSpots,
+                                isCurved: true,
+                                color: AppColors.incomeGreen,
+                                barWidth: 3.w,
+                                isStrokeCapRound: true,
+                                dotData: const FlDotData(show: false),
+                                belowBarData: BarAreaData(
+                                  show: true,
+                                  color: AppColors.incomeGreen.withOpacity(0.12),
+                                ),
+                              ),
+                              LineChartBarData(
+                                spots: expenseSpots,
+                                isCurved: true,
+                                color: AppColors.expenseRed,
+                                barWidth: 3.w,
+                                isStrokeCapRound: true,
+                                dotData: const FlDotData(show: false),
+                                belowBarData: BarAreaData(
+                                  show: true,
+                                  color: AppColors.expenseRed.withOpacity(0.12),
+                                ),
+                              ),
+                            ],
                           ),
-                          borderData: FlBorderData(show: false),
-                          gridData: const FlGridData(show: false),
-                          barGroups: [
-                            BarChartGroupData(
-                              x: 0,
-                              barRods: [
-                                BarChartRodData(
-                                  toY: totalIncome,
-                                  color: AppColors.incomeGreen,
-                                  width: 28.w,
-                                  borderRadius: BorderRadius.circular(6.r),
-                                ),
-                              ],
-                            ),
-                            BarChartGroupData(
-                              x: 1,
-                              barRods: [
-                                BarChartRodData(
-                                  toY: totalExpense,
-                                  color: AppColors.expenseRed,
-                                  width: 28.w,
-                                  borderRadius: BorderRadius.circular(6.r),
-                                ),
-                              ],
-                            ),
-                          ],
                         ),
-                      ),
-                    ),
+                      );
+                    }),
                   ],
                 ),
               )
