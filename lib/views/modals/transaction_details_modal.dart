@@ -13,6 +13,7 @@ import '../../data/models/enums.dart';
 import '../../data/models/transaction_model.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_toast.dart';
+import 'add_transaction_modal.dart';
 
 class TransactionDetailsModal extends HookConsumerWidget {
   final TransactionModel transaction;
@@ -210,9 +211,50 @@ class TransactionDetailsModal extends HookConsumerWidget {
 
           SizedBox(height: 24.h),
 
-          // Actions Row (Delete & Close)
+          // Actions Row (Edit & Delete)
           Row(
             children: [
+              Expanded(
+                child: BouncyPressable(
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    AddTransactionModal.show(context,
+                        initialTransaction: transaction);
+                  },
+                  child: Container(
+                    height: 48.h,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentGreen.withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(14.r),
+                      border: Border.all(
+                        color: AppColors.accentGreen.withOpacity(0.4),
+                        width: 1.w,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.edit_rounded,
+                          color: AppColors.accentGreen,
+                          size: 18.sp,
+                        ),
+                        SizedBox(width: 6.w),
+                        Text(
+                          'Edit',
+                          style: TextStyle(
+                            color: AppColors.accentGreen,
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 10.w),
               Expanded(
                 child: BouncyPressable(
                   onTap: () async {
@@ -259,32 +301,6 @@ class TransactionDetailsModal extends HookConsumerWidget {
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: BouncyPressable(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: Container(
-                    height: 48.h,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(14.r),
-                      border: Border.all(
-                        color: AppColors.cardBorder,
-                        width: 1.w,
-                      ),
-                    ),
-                    child: Text(
-                      'Close',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
                     ),
                   ),
                 ),

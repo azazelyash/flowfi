@@ -141,105 +141,115 @@ class CategoriesScreen extends HookConsumerWidget {
                       .where((t) => t.categoryId == cat.id)
                       .toList();
 
-                  return BouncyPressable(
-                    onTap: () => CategoryTransactionsScreen.navigate(context, cat),
-                    child: Container(
-                      margin: EdgeInsets.only(bottom: 12.h),
-                      padding: EdgeInsets.all(16.r),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(18.r),
-                        border: Border.all(color: AppColors.cardBorder, width: 1.w),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 40.r,
-                                height: 40.r,
-                                decoration: BoxDecoration(
-                                  color: catColor.withOpacity(0.15),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  _getCategoryIcon(cat.iconName),
-                                  color: catColor,
-                                  size: 20.sp,
-                                ),
-                              ),
-                              SizedBox(width: 14.w),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                  return Container(
+                    margin: EdgeInsets.only(bottom: 12.h),
+                    padding: EdgeInsets.all(16.r),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(18.r),
+                      border: Border.all(color: AppColors.cardBorder, width: 1.w),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: BouncyPressable(
+                                onTap: () => CategoryTransactionsScreen.navigate(context, cat),
+                                child: Row(
                                   children: [
-                                    Text(
-                                      cat.name,
-                                      style: TextStyle(
-                                        color: AppColors.textPrimary,
-                                        fontSize: 15.sp,
-                                        fontWeight: FontWeight.bold,
+                                    Container(
+                                      width: 40.r,
+                                      height: 40.r,
+                                      decoration: BoxDecoration(
+                                        color: catColor.withOpacity(0.15),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        _getCategoryIcon(cat.iconName),
+                                        color: catColor,
+                                        size: 20.sp,
                                       ),
                                     ),
-                                    SizedBox(height: 2.h),
-                                    Text(
-                                      '${ref.watch(currencySymbolProvider)}${spent.toStringAsFixed(0)} spent of ${ref.watch(currencySymbolProvider)}${limit.toStringAsFixed(0)} cap',
-                                      style: TextStyle(
-                                        color: isOver ? AppColors.expenseRed : AppColors.textSecondary,
-                                        fontSize: 11.sp,
-                                        fontWeight: isOver ? FontWeight.bold : FontWeight.w500,
+                                    SizedBox(width: 14.w),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            cat.name,
+                                            style: TextStyle(
+                                              color: AppColors.textPrimary,
+                                              fontSize: 15.sp,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          SizedBox(height: 2.h),
+                                          Text(
+                                            '${ref.watch(currencySymbolProvider)}${spent.toStringAsFixed(0)} spent of ${ref.watch(currencySymbolProvider)}${limit.toStringAsFixed(0)} cap',
+                                            style: TextStyle(
+                                              color: isOver ? AppColors.expenseRed : AppColors.textSecondary,
+                                              fontSize: 11.sp,
+                                              fontWeight: isOver ? FontWeight.bold : FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              BouncyPressable(
-                                onTap: () {
-                                  _showEditLimitDialog(
-                                    context,
-                                    ref,
-                                    cat.id,
-                                    limit,
-                                    ref.read(currencySymbolProvider),
-                                    ref.read(defaultCategoryCapProvider),
-                                  );
-                                },
-                                child: Container(
-                                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.background,
-                                    borderRadius: BorderRadius.circular(10.r),
-                                    border: Border.all(color: AppColors.cardBorder, width: 1.w),
-                                  ),
-                                  child: Text(
-                                    'Set Limit',
-                                    style: TextStyle(
-                                      color: AppColors.accentGreen,
-                                      fontSize: 11.sp,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                            ),
+                            SizedBox(width: 8.w),
+                            BouncyPressable(
+                              onTap: () {
+                                _showEditLimitDialog(
+                                  context,
+                                  ref,
+                                  cat.id,
+                                  limit,
+                                  ref.read(currencySymbolProvider),
+                                  ref.read(defaultCategoryCapProvider),
+                                );
+                              },
+                              child: Container(
+                                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                                decoration: BoxDecoration(
+                                  color: AppColors.background,
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  border: Border.all(color: AppColors.cardBorder, width: 1.w),
+                                ),
+                                child: Text(
+                                  'Set Limit',
+                                  style: TextStyle(
+                                    color: AppColors.accentGreen,
+                                    fontSize: 11.sp,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                          SizedBox(height: 12.h),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4.r),
-                            child: LinearProgressIndicator(
-                              value: progress,
-                              backgroundColor: AppColors.cardBorder,
-                              color: isOver
-                                  ? AppColors.expenseRed
-                                  : progress > 0.8
-                                      ? AppColors.warningYellow
-                                      : catColor,
-                              minHeight: 6.h,
                             ),
+                          ],
+                        ),
+                        SizedBox(height: 12.h),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4.r),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            backgroundColor: AppColors.cardBorder,
+                            color: isOver
+                                ? AppColors.expenseRed
+                                : progress > 0.8
+                                    ? AppColors.warningYellow
+                                    : catColor,
+                            minHeight: 6.h,
                           ),
-                          SizedBox(height: 10.h),
-                          Row(
+                        ),
+                        SizedBox(height: 10.h),
+                        BouncyPressable(
+                          onTap: () => CategoryTransactionsScreen.navigate(context, cat),
+                          child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
@@ -270,8 +280,8 @@ class CategoriesScreen extends HookConsumerWidget {
                               ),
                             ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   )
                       .animate()
@@ -493,7 +503,7 @@ class _PremiumLimitInput extends HookWidget {
           ],
         ),
 
-        SizedBox(height: 24.h),
+        SizedBox(height: 14.h),
 
         // Action Buttons Row
         Row(

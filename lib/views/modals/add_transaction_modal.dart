@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
+
 import '../../controllers/audio_controller.dart';
 import '../../controllers/category_controller.dart';
 import '../../controllers/currency_controller.dart';
@@ -13,26 +14,45 @@ import '../../data/models/enums.dart';
 import '../../data/models/transaction_model.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_date_picker_modal.dart';
+import '../widgets/custom_toast.dart';
 
 class AddTransactionModal extends HookConsumerWidget {
-  const AddTransactionModal({super.key});
+  final TransactionModel? initialTransaction;
 
-  static Future<void> show(BuildContext context) {
+  const AddTransactionModal({super.key, this.initialTransaction});
+
+  static Future<void> show(BuildContext context, {TransactionModel? initialTransaction}) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const AddTransactionModal(),
+      builder: (_) => AddTransactionModal(initialTransaction: initialTransaction),
     );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final typeState = useState<TransactionType>(TransactionType.expense);
-    final amountState = useState<String>('0');
-    final selectedCategoryState = useState<String?>(null);
-    final selectedDateState = useState<DateTime>(DateTime.now());
-    final noteController = useTextEditingController();
+    final isEditing = initialTransaction != null;
+
+    final typeState = useState<TransactionType>(
+      initialTransaction?.type ?? TransactionType.expense,
+    );
+    final amountState = useState<String>(
+      initialTransaction != null
+          ? (initialTransaction!.amount.truncateToDouble() == initialTransaction!.amount
+              ? initialTransaction!.amount.toInt().toString()
+              : initialTransaction!.amount.toStringAsFixed(2))
+          : '0',
+    );
+    final selectedCategoryState = useState<String?>(
+      initialTransaction?.categoryId,
+    );
+    final selectedDateState = useState<DateTime>(
+      initialTransaction?.date ?? DateTime.now(),
+    );
+    final noteController = useTextEditingController(
+      text: initialTransaction?.note ?? '',
+    );
 
     final categories = ref.watch(categoryControllerProvider);
     final filteredCategories = categories.where((c) => c.type == typeState.value).toList();
@@ -70,7 +90,7 @@ class AddTransactionModal extends HookConsumerWidget {
       if (selectedCategoryState.value == null) return;
 
       final newTx = TransactionModel(
-        id: const Uuid().v4(),
+        id: isEditing ? initialTransaction!.id : const Uuid().v4(),
         amount: parsedAmount,
         type: typeState.value,
         categoryId: selectedCategoryState.value!,
@@ -84,6 +104,11 @@ class AddTransactionModal extends HookConsumerWidget {
 
       if (context.mounted) {
         Navigator.of(context).pop();
+        CustomToast.show(
+          context,
+          message: isEditing ? 'Transaction updated' : 'Transaction logged',
+          icon: Icons.check_circle_rounded,
+        );
       }
     }
 
@@ -106,6 +131,7 @@ class AddTransactionModal extends HookConsumerWidget {
             ),
           ),
           SizedBox(height: 16.h),
+
           // Type Switcher Tabs
           Container(
             margin: EdgeInsets.symmetric(horizontal: 20.w),
@@ -113,41 +139,47 @@ class AddTransactionModal extends HookConsumerWidget {
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(color: AppColors.cardBorder, width: 1.w),
             ),
             child: Row(
               children: [
-                _TypeTab(
-                  label: 'Expense',
-                  isSelected: typeState.value == TransactionType.expense,
-                  color: AppColors.expenseRed,
-                  onTap: () {
-                    typeState.value = TransactionType.expense;
-                    selectedCategoryState.value = null;
-                  },
+                Expanded(
+                  child: _TypeTab(
+                    label: 'EXPENSE',
+                    isSelected: typeState.value == TransactionType.expense,
+                    color: AppColors.expenseRed,
+                    onTap: () {
+                      typeState.value = TransactionType.expense;
+                      selectedCategoryState.value = null;
+                    },
+                  ),
                 ),
-                _TypeTab(
-                  label: 'Income',
-                  isSelected: typeState.value == TransactionType.income,
-                  color: AppColors.incomeGreen,
-                  onTap: () {
-                    typeState.value = TransactionType.income;
-                    selectedCategoryState.value = null;
-                  },
+                Expanded(
+                  child: _TypeTab(
+                    label: 'INCOME',
+                    isSelected: typeState.value == TransactionType.income,
+                    color: AppColors.incomeGreen,
+                    onTap: () {
+                      typeState.value = TransactionType.income;
+                      selectedCategoryState.value = null;
+                    },
+                  ),
                 ),
-                _TypeTab(
-                  label: 'Savings',
-                  isSelected: typeState.value == TransactionType.savings,
-                  color: AppColors.savingsIndigo,
-                  onTap: () {
-                    typeState.value = TransactionType.savings;
-                    selectedCategoryState.value = null;
-                  },
+                Expanded(
+                  child: _TypeTab(
+                    label: 'SAVINGS',
+                    isSelected: typeState.value == TransactionType.savings,
+                    color: AppColors.savingsIndigo,
+                    onTap: () {
+                      typeState.value = TransactionType.savings;
+                      selectedCategoryState.value = null;
+                    },
+                  ),
                 ),
               ],
             ),
           ),
           SizedBox(height: 16.h),
+
           // Amount Display
           Text(
             '${ref.watch(currencySymbolProvider)}${amountState.value}',
@@ -162,6 +194,7 @@ class AddTransactionModal extends HookConsumerWidget {
             ),
           ),
           SizedBox(height: 14.h),
+
           // Date Selector Chip
           BouncyPressable(
             onTap: () {
@@ -177,17 +210,16 @@ class AddTransactionModal extends HookConsumerWidget {
               padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12.r),
+                borderRadius: BorderRadius.circular(20.r),
                 border: Border.all(color: AppColors.cardBorder, width: 1.w),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.calendar_today_rounded,
-                      color: AppColors.accentGreen, size: 14.sp),
+                  Icon(Icons.calendar_today_rounded, color: AppColors.accentGreen, size: 14.sp),
                   SizedBox(width: 6.w),
                   Text(
-                    DateFormat('MMM dd, yyyy').format(selectedDateState.value),
+                    DateFormat('d MMM yyyy').format(selectedDateState.value),
                     style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 12.sp,
@@ -198,8 +230,9 @@ class AddTransactionModal extends HookConsumerWidget {
               ),
             ),
           ),
-          SizedBox(height: 14.h),
-          // Category Chips Grid
+          SizedBox(height: 16.h),
+
+          // Horizontal Category Selector
           SizedBox(
             height: 40.h,
             child: ListView.builder(
@@ -209,27 +242,28 @@ class AddTransactionModal extends HookConsumerWidget {
               itemBuilder: (context, index) {
                 final cat = filteredCategories[index];
                 final isSelected = selectedCategoryState.value == cat.id;
-                return BouncyPressable(
-                  onTap: () => selectedCategoryState.value = cat.id,
-                  child: Container(
-                    margin: EdgeInsets.only(right: 8.w),
-                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? Color(cat.colorHex).withOpacity(0.25)
-                          : AppColors.surface,
-                      borderRadius: BorderRadius.circular(12.r),
-                      border: Border.all(
-                        color: isSelected ? Color(cat.colorHex) : AppColors.cardBorder,
-                        width: 1.w,
+
+                return Padding(
+                  padding: EdgeInsets.only(right: 8.w),
+                  child: BouncyPressable(
+                    onTap: () => selectedCategoryState.value = cat.id,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                      decoration: BoxDecoration(
+                        color: isSelected ? AppColors.accentGreen : AppColors.surface,
+                        borderRadius: BorderRadius.circular(14.r),
+                        border: Border.all(
+                          color: isSelected ? AppColors.accentGreen : AppColors.cardBorder,
+                          width: 1.w,
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      cat.name,
-                      style: TextStyle(
-                        color: isSelected ? Colors.white : AppColors.textSecondary,
-                        fontSize: 12.sp,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                      child: Text(
+                        cat.name,
+                        style: TextStyle(
+                          color: isSelected ? AppColors.background : AppColors.textPrimary,
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
@@ -238,15 +272,16 @@ class AddTransactionModal extends HookConsumerWidget {
             ),
           ),
           SizedBox(height: 14.h),
-          // Notes Field
+
+          // Optional Note Input Field
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 20.w),
             child: TextField(
               controller: noteController,
               style: TextStyle(color: AppColors.textPrimary, fontSize: 13.sp),
               decoration: InputDecoration(
-                hintText: 'Add note (optional)',
-                hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 13.sp),
+                hintText: 'Add note (e.g. Starbucks coffee)...',
+                hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12.sp),
                 filled: true,
                 fillColor: AppColors.surface,
                 contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
@@ -262,9 +297,11 @@ class AddTransactionModal extends HookConsumerWidget {
             ),
           ),
           const Spacer(),
+
           // Numeric Keypad Grid
           _Keypad(onKeyTap: onKeyTap),
           SizedBox(height: 14.h),
+
           // Save Button
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 20.w),
@@ -287,7 +324,7 @@ class AddTransactionModal extends HookConsumerWidget {
                     ],
                   ),
                   child: Text(
-                    'SAVE TRANSACTION',
+                    isEditing ? 'UPDATE TRANSACTION' : 'SAVE TRANSACTION',
                     style: TextStyle(
                       color: AppColors.background,
                       fontSize: 14.sp,
@@ -320,27 +357,21 @@ class _TypeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: BouncyPressable(
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 10.h),
-          decoration: BoxDecoration(
-            color: isSelected ? color.withOpacity(0.2) : Colors.transparent,
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: isSelected ? color : Colors.transparent,
-              width: 1.w,
-            ),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: isSelected ? Colors.white : AppColors.textSecondary,
-              fontSize: 13.sp,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-            ),
+    return BouncyPressable(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: 10.h),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected ? color : Colors.transparent,
+          borderRadius: BorderRadius.circular(12.r),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? AppColors.background : AppColors.textSecondary,
+            fontSize: 11.sp,
+            fontWeight: FontWeight.bold,
           ),
         ),
       ),
@@ -355,49 +386,45 @@ class _Keypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final keys = [
-      ['1', '2', '3'],
-      ['4', '5', '6'],
-      ['7', '8', '9'],
-      ['.', '0', '<'],
-    ];
+    final keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '<'];
 
-    return Column(
-      children: keys.map((row) {
-        return Padding(
-          padding: EdgeInsets.symmetric(vertical: 4.h, horizontal: 20.w),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: row.map((key) {
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6.w),
-                  child: BouncyPressable(
-                    onTap: () => onKeyTap(key),
-                    child: Container(
-                      height: 48.h,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(color: AppColors.cardBorder, width: 1.w),
-                      ),
-                      child: Text(
-                        key,
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.w600,
-                        ),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 30.w),
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          childAspectRatio: 2.2,
+          crossAxisSpacing: 16.w,
+          mainAxisSpacing: 10.h,
+        ),
+        itemCount: keys.length,
+        itemBuilder: (context, index) {
+          final keyStr = keys[index];
+          return BouncyPressable(
+            onTap: () => onKeyTap(keyStr),
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(14.r),
+                border: Border.all(color: AppColors.cardBorder, width: 1.w),
+              ),
+              child: keyStr == '<'
+                  ? Icon(Icons.backspace_rounded, color: AppColors.textPrimary, size: 18.sp)
+                  : Text(
+                      keyStr,
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        );
-      }).toList(),
+            ),
+          );
+        },
+      ),
     );
   }
 }

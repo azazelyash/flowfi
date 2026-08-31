@@ -124,13 +124,15 @@ class CustomAnimatedDialog extends HookWidget {
                   ),
                 ),
               ],
-              SizedBox(height: 18.h),
+              SizedBox(height: 16.h),
               content,
-              SizedBox(height: 22.h),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: actions,
-              ),
+              if (actions.isNotEmpty) ...[
+                SizedBox(height: 16.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: actions,
+                ),
+              ],
             ],
           ),
         ),
