@@ -22,17 +22,21 @@ class MainNavigationScreen extends HookWidget {
     final currentIndexState = useState<int>(0);
 
     useEffect(() {
-      HomeWidget.initiallyLaunchedFromHomeWidget().then((uri) {
-        if (uri != null && uri.host == 'add_transaction' && context.mounted) {
-          AddTransactionModal.show(context);
+      void handleWidgetUri(Uri? uri) {
+        if (uri == null || !context.mounted) return;
+        final uriStr = uri.toString();
+        if (uriStr.contains('add_transaction') || uri.host == 'add_transaction') {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              AddTransactionModal.show(context);
+            }
+          });
         }
-      });
+      }
 
-      final sub = HomeWidget.widgetClicked.listen((uri) {
-        if (uri != null && uri.host == 'add_transaction' && context.mounted) {
-          AddTransactionModal.show(context);
-        }
-      });
+      HomeWidget.initiallyLaunchedFromHomeWidget().then(handleWidgetUri);
+
+      final sub = HomeWidget.widgetClicked.listen(handleWidgetUri);
 
       return sub.cancel;
     }, const []);

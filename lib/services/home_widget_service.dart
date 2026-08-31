@@ -60,7 +60,7 @@ class HomeWidgetService {
 
       final String draftStatusStr = pendingDraftCount > 0
           ? '📩 $pendingDraftCount Pending'
-          : 'Clean ✨';
+          : '';
 
       final String formattedSpent =
           '$currencySymbol${todaySpent.toStringAsFixed(todaySpent.truncateToDouble() == todaySpent ? 0 : 2)}';
