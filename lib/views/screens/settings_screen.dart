@@ -24,6 +24,7 @@ import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_currency_picker_modal.dart';
 import '../widgets/custom_toast.dart';
 import 'draft_transactions_screen.dart';
+import 'net_balance_screen.dart';
 import 'privacy_policy_screen.dart';
 import 'terms_and_conditions_screen.dart';
 
@@ -193,6 +194,14 @@ class SettingsScreen extends HookConsumerWidget {
                 children: [
                   const _SectionHeader(title: 'PREFERENCES'),
                   SizedBox(height: 10.h),
+                  _SettingTile(
+                    icon: Icons.account_balance_rounded,
+                    iconColor: AppColors.incomeGreen,
+                    title: 'Lifetime Net Balance & Wealth',
+                    subtitle: 'View historical money remaining & savings rate across all time',
+                    onTap: () => NetBalanceScreen.navigate(context),
+                  ),
+                  SizedBox(height: 8.h),
                   _SettingTile(
                     icon: Icons.monetization_on_rounded,
                     title: 'Primary Currency',
