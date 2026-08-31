@@ -11,6 +11,7 @@ import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/enums.dart';
 import '../../data/models/transaction_model.dart';
+import 'add_transaction_modal.dart';
 import '../widgets/bouncy_pressable.dart';
 
 class DraftReviewModal extends HookConsumerWidget {
@@ -270,7 +271,7 @@ class DraftReviewModal extends HookConsumerWidget {
 
           SizedBox(height: 24.h),
 
-          // Action Buttons: Discard / Approve
+          // Action Buttons: Discard / Edit / Approve
           Row(
             children: [
               Expanded(
@@ -290,15 +291,42 @@ class DraftReviewModal extends HookConsumerWidget {
                       'Discard',
                       style: TextStyle(
                         color: AppColors.errorRed,
-                        fontSize: 14.sp,
+                        fontSize: 13.sp,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                 ),
               ),
-              SizedBox(width: 12.w),
+              SizedBox(width: 8.w),
               Expanded(
+                child: BouncyPressable(
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    AddTransactionModal.show(context, initialTransaction: draft);
+                  },
+                  child: Container(
+                    height: 48.h,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentGreen.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(14.r),
+                      border: Border.all(color: AppColors.accentGreen.withOpacity(0.4), width: 1.w),
+                    ),
+                    child: Text(
+                      'Edit',
+                      style: TextStyle(
+                        color: AppColors.accentGreen,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                flex: 2,
                 child: BouncyPressable(
                   onTap: () {
                     final approved = TransactionModel(

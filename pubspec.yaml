@@ -1,7 +1,7 @@
 name: expense_tracker
 description: "Flowfi - Offline-First Expense & Cashflow Tracker"
 publish_to: 'none'
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: ^3.11.0
@@ -51,6 +51,7 @@ dependencies:
   permission_handler: ^11.3.1
   flutter_sms_inbox: ^1.0.3
   url_launcher: ^6.3.0
+  upgrader: ^13.7.0
 
 dev_dependencies:
   flutter_test:

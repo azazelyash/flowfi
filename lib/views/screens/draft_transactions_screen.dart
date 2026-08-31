@@ -11,6 +11,7 @@ import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/enums.dart';
 import '../../data/models/transaction_model.dart';
+import '../modals/add_transaction_modal.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_toast.dart';
 
@@ -231,6 +232,29 @@ class DraftTransactionsScreen extends HookConsumerWidget {
                               ),
                             ),
                             const Spacer(),
+                            // Edit Button
+                            BouncyPressable(
+                              onTap: () => AddTransactionModal.show(context, initialTransaction: draft),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 10.w, vertical: 6.h),
+                                decoration: BoxDecoration(
+                                  color: AppColors.accentGreen.withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(10.r),
+                                  border: Border.all(
+                                      color: AppColors.accentGreen.withOpacity(0.4), width: 1.w),
+                                ),
+                                child: Text(
+                                  'Edit',
+                                  style: TextStyle(
+                                    color: AppColors.accentGreen,
+                                    fontSize: 11.sp,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 6.w),
                             // Dismiss Button
                             BouncyPressable(
                               onTap: () async {

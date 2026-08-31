@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../data/datasources/hive_service.dart';
 import '../data/datasources/local_data_source.dart';
 import '../data/models/category_model.dart';
 import '../data/models/enums.dart';
@@ -90,7 +91,22 @@ class TransactionController extends StateNotifier<TransactionState> {
   }
 
   Future<void> deleteTransaction(String id) async {
+    final existing = state.transactions.where((t) => t.id == id).firstOrNull ??
+        state.allTransactionsList.where((t) => t.id == id).firstOrNull;
+    if (existing != null && existing.status == TransactionStatus.draft) {
+      final sig =
+          '${existing.amount.toStringAsFixed(2)}_${existing.date.year}_${existing.date.month}_${existing.date.day}_${existing.note ?? ''}';
+      await HiveService.addDismissedDraftSignature(sig);
+    }
     await _repository.deleteTransaction(id);
+    await loadMonthTransactions(state.selectedMonth);
+  }
+
+  Future<void> dismissDraftTransaction(TransactionModel draft) async {
+    final sig =
+        '${draft.amount.toStringAsFixed(2)}_${draft.date.year}_${draft.date.month}_${draft.date.day}_${draft.note ?? ''}';
+    await HiveService.addDismissedDraftSignature(sig);
+    await _repository.deleteTransaction(draft.id);
     await loadMonthTransactions(state.selectedMonth);
   }
 

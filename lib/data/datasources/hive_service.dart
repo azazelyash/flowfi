@@ -51,4 +51,19 @@ class HiveService {
       Hive.box<UserProfileModel>(userProfileBoxName);
 
   static Box get settingsBox => Hive.box(settingsBoxName);
+
+  static List<String> get dismissedDraftSignatures {
+    if (!Hive.isBoxOpen(settingsBoxName)) return [];
+    final list = settingsBox.get('dismissed_draft_signatures', defaultValue: <String>[]);
+    return List<String>.from(list as Iterable);
+  }
+
+  static Future<void> addDismissedDraftSignature(String signature) async {
+    if (!Hive.isBoxOpen(settingsBoxName)) return;
+    final list = dismissedDraftSignatures;
+    if (!list.contains(signature)) {
+      list.add(signature);
+      await settingsBox.put('dismissed_draft_signatures', list);
+    }
+  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -15,6 +16,15 @@ class BiometricLockScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final securityState = ref.watch(securityControllerProvider);
+
+    useEffect(() {
+      if (securityState.isLocked) {
+        Future.microtask(() {
+          ref.read(securityControllerProvider.notifier).authenticate();
+        });
+      }
+      return null;
+    }, [securityState.isLocked]);
 
     if (!securityState.isLocked) {
       return child;

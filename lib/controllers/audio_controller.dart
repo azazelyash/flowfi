@@ -42,6 +42,7 @@ class AudioController extends StateNotifier<AudioState> {
     if (!state.isSoundEnabled) return;
     try {
       await _audioPlayer.stop();
+      await _audioPlayer.setVolume(0.70);
       await _audioPlayer.play(AssetSource(AppAssets.expenseAddedAudio.replaceFirst('assets/', '')));
     } catch (_) {
       // Swallowed silently if audio device is unavailable

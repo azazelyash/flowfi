@@ -68,6 +68,13 @@ class SmsService {
 
     if (parsedTx == null) return null;
 
+    // Check if user dismissed this transaction previously
+    final signature =
+        '${parsedTx.amount.toStringAsFixed(2)}_${parsedTx.date.year}_${parsedTx.date.month}_${parsedTx.date.day}_${parsedTx.note ?? ''}';
+    if (HiveService.dismissedDraftSignatures.contains(signature)) {
+      return null;
+    }
+
     final isDuplicate = existingTransactions.any(
       (tx) =>
           tx.amount == parsedTx.amount &&
@@ -90,7 +97,7 @@ class SmsService {
   }
 
   /// Requests SMS permission and scans recent inbox messages for bank debits/credits.
-  /// Returns a list of newly discovered [TransactionModel] drafts, or `null` if permission is denied.
+  /// Only scans messages up to 1 week (7 days) old.
   static Future<List<TransactionModel>?> scanBankSms({
     required List<CategoryModel> availableCategories,
     required String currencySymbol,
@@ -109,12 +116,16 @@ class SmsService {
       );
 
       final newDrafts = <TransactionModel>[];
+      final oneWeekAgo = DateTime.now().subtract(const Duration(days: 7));
 
       for (final msg in messages) {
         final body = msg.body;
         final date = msg.date ?? DateTime.now();
 
         if (body == null || body.trim().isEmpty) continue;
+
+        // Skip messages older than 7 days from today
+        if (date.isBefore(oneWeekAgo)) continue;
 
         final draft = await processIncomingSmsText(
           text: body,
@@ -146,6 +157,8 @@ class SmsService {
     // Check if SMS looks like a bank / financial notification
     final isFinancial = lower.contains('debited') ||
         lower.contains('credited') ||
+        lower.contains('dr.') ||
+        lower.contains('cr.') ||
         lower.contains('spent') ||
         lower.contains('paid') ||
         lower.contains('sent') ||
@@ -157,12 +170,31 @@ class SmsService {
     if (!isFinancial) return null;
 
     // Determine Transaction Type (Expense vs Income)
-    final isIncome = lower.contains('credited') ||
-        lower.contains('received') ||
-        lower.contains('salary') ||
-        lower.contains('added');
+    // Handle messages like "Rs.249.00 Dr. from A/C XXXXXX4848 and Cr. to paytm-urbancompany@ptybl"
+    // "Dr. from A/C" / "debited from" indicates EXPENSE from user's account.
+    // "credited with" / "cr. to your" indicates INCOME to user's account.
+    final isExplicitDebit = lower.contains('dr. from') ||
+        lower.contains('debited from') ||
+        lower.contains('dr. from a/c') ||
+        lower.contains('debited for');
 
-    final type = isIncome ? TransactionType.income : TransactionType.expense;
+    final isExplicitCredit = lower.contains('credited with') ||
+        lower.contains('account is credited') ||
+        lower.contains('credited to your') ||
+        lower.contains('cr. to your a/c');
+
+    TransactionType type;
+    if (isExplicitDebit) {
+      type = TransactionType.expense;
+    } else if (isExplicitCredit) {
+      type = TransactionType.income;
+    } else {
+      final isIncome = lower.contains('credited') ||
+          lower.contains('received') ||
+          lower.contains('salary') ||
+          lower.contains('added');
+      type = isIncome ? TransactionType.income : TransactionType.expense;
+    }
 
     // Extract Amount using regex
     final amountReg = RegExp(
@@ -177,17 +209,32 @@ class SmsService {
     final double? parsedAmount = double.tryParse(rawAmountStr);
     if (parsedAmount == null || parsedAmount <= 0) return null;
 
-    // Extract Vendor / Merchant name
+    // Extract Vendor / Merchant name (e.g. "and Cr. to paytm-urbancompany@ptybl")
     String merchant = 'Bank Transaction';
-    final vendorReg = RegExp(
-      r'(?:at|to|vpa|info)\s+([A-Za-z0-9\s&.-]+?)(?=\s+(?:on|via|ref|bal|using|dt|\.|$))',
+
+    final crToReg = RegExp(
+      r'(?:cr\.?\s*to|to|paid\s+to|vpa)\s+([A-Za-z0-9_.-]+?)(?=[@\s\.]|$)',
       caseSensitive: false,
     );
-    final vendorMatch = vendorReg.firstMatch(body);
-    if (vendorMatch != null && vendorMatch.group(1) != null) {
-      final candidate = vendorMatch.group(1)!.trim();
-      if (candidate.length > 2 && candidate.length < 30) {
-        merchant = candidate;
+    final vendorReg = RegExp(
+      r'(?:at|info|by)\s+([A-Za-z0-9\s&.-]+?)(?=\s+(?:on|via|ref|bal|using|dt|\.|$))',
+      caseSensitive: false,
+    );
+
+    final crMatch = crToReg.firstMatch(body);
+    if (crMatch != null && crMatch.group(1) != null) {
+      final candidate = crMatch.group(1)!.trim();
+      final cleanCand = candidate.replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '');
+      if (cleanCand.length >= 2 && cleanCand.length < 30) {
+        merchant = cleanCand;
+      }
+    } else {
+      final vendorMatch = vendorReg.firstMatch(body);
+      if (vendorMatch != null && vendorMatch.group(1) != null) {
+        final candidate = vendorMatch.group(1)!.trim();
+        if (candidate.length >= 2 && candidate.length < 30) {
+          merchant = candidate;
+        }
       }
     }
 

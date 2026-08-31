@@ -249,6 +249,7 @@ class AddTransactionModal extends HookConsumerWidget {
                   child: BouncyPressable(
                     onTap: () => selectedCategoryState.value = cat.id,
                     child: Container(
+                      alignment: Alignment.center,
                       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
                       decoration: BoxDecoration(
                         color: isSelected ? AppColors.accentGreen : AppColors.surface,
