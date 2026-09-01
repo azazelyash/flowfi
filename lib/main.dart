@@ -12,6 +12,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await HiveService.init();
   await NotificationService.init();
+  await NotificationService.scheduleDailyReminder();
 
   runApp(
     const ProviderScope(
@@ -20,8 +21,32 @@ void main() async {
   );
 }
 
-class FlowfiApp extends StatelessWidget {
+class FlowfiApp extends StatefulWidget {
   const FlowfiApp({super.key});
+
+  @override
+  State<FlowfiApp> createState() => _FlowfiAppState();
+}
+
+class _FlowfiAppState extends State<FlowfiApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      NotificationService.scheduleDailyReminder();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

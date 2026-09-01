@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -11,6 +10,7 @@ import '../../controllers/category_controller.dart';
 import '../../controllers/currency_controller.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../data/models/category_model.dart';
 import '../../data/models/enums.dart';
 import '../../data/models/transaction_model.dart';
 import '../widgets/bouncy_pressable.dart';
@@ -22,22 +22,20 @@ class AddTransactionScreen extends HookConsumerWidget {
 
   const AddTransactionScreen({super.key, this.initialTransaction});
 
-  static Future<void> navigate(BuildContext context, {TransactionModel? initialTransaction}) {
+  static Future<void> navigate(BuildContext context,
+      {TransactionModel? initialTransaction}) {
     return Navigator.of(context).push<void>(
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) =>
+        pageBuilder: (_, animation, _a) =>
             AddTransactionScreen(initialTransaction: initialTransaction),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        transitionsBuilder: (_, animation, _b, child) {
           final tween = Tween<Offset>(
             begin: const Offset(0, 1),
             end: Offset.zero,
           ).chain(CurveTween(curve: Curves.easeOutCubic));
-          return SlideTransition(
-            position: animation.drive(tween),
-            child: child,
-          );
+          return SlideTransition(position: animation.drive(tween), child: child);
         },
-        transitionDuration: const Duration(milliseconds: 320),
+        transitionDuration: const Duration(milliseconds: 300),
       ),
     );
   }
@@ -47,64 +45,50 @@ class AddTransactionScreen extends HookConsumerWidget {
     final isEditing = initialTransaction != null;
 
     final typeState = useState<TransactionType>(
-      (initialTransaction?.type == TransactionType.savings)
+      initialTransaction?.type == TransactionType.savings
           ? TransactionType.expense
           : (initialTransaction?.type ?? TransactionType.expense),
     );
+
     final amountState = useState<String>(
       initialTransaction != null
-          ? (initialTransaction!.amount.truncateToDouble() == initialTransaction!.amount
+          ? (initialTransaction!.amount.truncateToDouble() ==
+                  initialTransaction!.amount
               ? initialTransaction!.amount.toInt().toString()
               : initialTransaction!.amount.toStringAsFixed(2))
           : '0',
     );
-    final selectedCategoryState = useState<String?>(
-      initialTransaction?.categoryId,
-    );
-    final selectedDateState = useState<DateTime>(
-      initialTransaction?.date ?? DateTime.now(),
-    );
-    final noteController = useTextEditingController(
-      text: initialTransaction?.note ?? '',
-    );
-    final noteFocusNode = useFocusNode();
-    final isNoteFocused = useState<bool>(false);
 
-    useEffect(() {
-      void listener() {
-        isNoteFocused.value = noteFocusNode.hasFocus;
-      }
-      noteFocusNode.addListener(listener);
-      return () => noteFocusNode.removeListener(listener);
-    }, [noteFocusNode]);
+    final selectedCategoryState = useState<String?>(initialTransaction?.categoryId);
+    final selectedDateState =
+        useState<DateTime>(initialTransaction?.date ?? DateTime.now());
+    final noteController = useTextEditingController(text: initialTransaction?.note ?? '');
+    final noteFocusNode = useFocusNode();
 
     final categories = ref.watch(categoryControllerProvider);
-    final filteredCategories = categories.where((c) => c.type == typeState.value).toList();
+    final filteredCategories =
+        categories.where((c) => c.type == typeState.value).toList();
 
     useEffect(() {
       if (filteredCategories.isNotEmpty && selectedCategoryState.value == null) {
         selectedCategoryState.value = filteredCategories.first.id;
       }
       return null;
-    }, [typeState.value, filteredCategories]);
+    }, [typeState.value]);
 
     void onKeyTap(String value) {
       if (value == '<') {
         if (amountState.value.length > 1) {
-          amountState.value = amountState.value.substring(0, amountState.value.length - 1);
+          amountState.value =
+              amountState.value.substring(0, amountState.value.length - 1);
         } else {
           amountState.value = '0';
         }
       } else if (value == '.') {
-        if (!amountState.value.contains('.')) {
-          amountState.value += '.';
-        }
+        if (!amountState.value.contains('.')) amountState.value += '.';
       } else {
-        if (amountState.value == '0') {
-          amountState.value = value;
-        } else {
-          amountState.value += value;
-        }
+        amountState.value =
+            amountState.value == '0' ? value : amountState.value + value;
       }
     }
 
@@ -139,366 +123,226 @@ class AddTransactionScreen extends HookConsumerWidget {
     final currencySymbol = ref.watch(currencySymbolProvider);
     final isExpense = typeState.value == TransactionType.expense;
     final activeColor = isExpense ? AppColors.expenseRed : AppColors.incomeGreen;
+    final systemBottomPad = MediaQuery.of(context).padding.bottom;
+
+    final selectedCategory = filteredCategories.isEmpty
+        ? null
+        : filteredCategories.firstWhere(
+            (c) => c.id == selectedCategoryState.value,
+            orElse: () => filteredCategories.first,
+          );
 
     return GestureDetector(
-      onTap: () {
-        noteFocusNode.unfocus();
-      },
+      onTap: noteFocusNode.unfocus,
       child: Scaffold(
+        // resizeToAvoidBottomInset: false means the body never reflows during
+        // IME animation — zero layout jank. The keyboard overlaps the custom
+        // keypad area, which is already opacity:0 + IgnorePointer when focused.
+        resizeToAvoidBottomInset: false,
         backgroundColor: AppColors.background,
         appBar: AppBar(
           backgroundColor: AppColors.background,
           elevation: 0,
-          leading: IconButton(
-            icon: Icon(Icons.close_rounded, color: AppColors.textPrimary, size: 22.sp),
-            onPressed: () => Navigator.of(context).pop(),
+          leadingWidth: 52.w,
+          leading: BouncyPressable(
+            onTap: () => Navigator.of(context).pop(),
+            child: Padding(
+              padding: EdgeInsets.only(left: 16.w),
+              child: Icon(Icons.close_rounded,
+                  color: AppColors.textSecondary, size: 22.sp),
+            ),
           ),
           title: Text(
             isEditing ? 'Edit Transaction' : 'Log Transaction',
             style: TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 18.sp,
-              fontWeight: FontWeight.bold,
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          actions: [
-            Padding(
-              padding: EdgeInsets.only(right: 16.w),
-              child: Center(
-                child: BouncyPressable(
-                  onTap: submitTransaction,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
-                    decoration: BoxDecoration(
-                      color: AppColors.accentGreen,
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                    child: Text(
-                      isEditing ? 'UPDATE' : 'SAVE',
-                      style: TextStyle(
-                        color: AppColors.background,
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
         ),
         body: SafeArea(
+          bottom: false,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // ── Type Toggle ────────────────────────────────────────────────
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 0),
+                child: _TypeToggle(
+                  isExpense: isExpense,
+                  onExpense: () {
+                    noteFocusNode.unfocus();
+                    typeState.value = TransactionType.expense;
+                    selectedCategoryState.value = null;
+                  },
+                  onIncome: () {
+                    noteFocusNode.unfocus();
+                    typeState.value = TransactionType.income;
+                    selectedCategoryState.value = null;
+                  },
+                ),
+              ),
+
+              // ── Amount + Metadata (fills available space) ──────────────────
               Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20.w),
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      // Type Segmented Switcher (EXPENSE & INCOME)
-                      Container(
-                        padding: EdgeInsets.all(4.r),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(16.r),
-                          border: Border.all(color: AppColors.cardBorder, width: 1.w),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _TypeTab(
-                                label: 'EXPENSE',
-                                isSelected: isExpense,
-                                color: AppColors.expenseRed,
-                                onTap: () {
-                                  noteFocusNode.unfocus();
-                                  typeState.value = TransactionType.expense;
-                                  selectedCategoryState.value = null;
-                                },
-                              ),
-                            ),
-                            Expanded(
-                              child: _TypeTab(
-                                label: 'INCOME',
-                                isSelected: !isExpense,
-                                color: AppColors.incomeGreen,
-                                onTap: () {
-                                  noteFocusNode.unfocus();
-                                  typeState.value = TransactionType.income;
-                                  selectedCategoryState.value = null;
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                          .animate()
-                          .fadeIn(duration: 350.ms)
-                          .slideY(begin: 0.08, end: 0, duration: 350.ms, curve: Curves.easeOutCubic),
-
-                      SizedBox(height: 20.h),
-
-                      // Hero Amount Display Card
-                      BouncyPressable(
-                        onTap: () => noteFocusNode.unfocus(),
-                        child: Container(
-                          width: double.infinity,
-                          padding: EdgeInsets.symmetric(vertical: 24.h, horizontal: 16.w),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(24.r),
-                            border: Border.all(color: AppColors.cardBorder, width: 1.w),
-                          ),
-                          child: Column(
-                            children: [
-                              Text(
-                                'AMOUNT',
-                                style: TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 11.sp,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.2,
-                                ),
-                              ),
-                              SizedBox(height: 8.h),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  '$currencySymbol${amountState.value}',
-                                  style: TextStyle(
-                                    color: activeColor,
-                                    fontSize: 44.sp,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.5,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                          .animate()
-                          .fadeIn(duration: 380.ms, delay: 60.ms)
-                          .slideY(begin: 0.08, end: 0, duration: 380.ms, curve: Curves.easeOutCubic),
-
-                      SizedBox(height: 18.h),
-
-                      // Date Chip Selector
-                      BouncyPressable(
-                        onTap: () {
-                          noteFocusNode.unfocus();
-                          CustomDatePickerModal.show(
-                            context,
-                            initialDate: selectedDateState.value,
-                            onDateSelected: (picked) {
-                              selectedDateState.value = picked;
-                            },
-                          );
-                        },
-                        child: Container(
-                          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(16.r),
-                            border: Border.all(color: AppColors.cardBorder, width: 1.w),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.calendar_today_rounded, color: AppColors.accentGreen, size: 16.sp),
-                              SizedBox(width: 8.w),
-                              Text(
-                                DateFormat('EEEE, d MMM yyyy').format(selectedDateState.value),
-                                style: TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              SizedBox(width: 4.w),
-                              Icon(Icons.arrow_drop_down_rounded, color: AppColors.textMuted, size: 20.sp),
-                            ],
-                          ),
-                        ),
-                      )
-                          .animate()
-                          .fadeIn(duration: 400.ms, delay: 120.ms)
-                          .slideY(begin: 0.08, end: 0, duration: 400.ms, curve: Curves.easeOutCubic),
-
-                      SizedBox(height: 20.h),
-
-                      // Category Selector Section Title
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'CATEGORY',
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.0,
-                          ),
-                        ),
+                      // Amount hero
+                      _AmountHero(
+                        amount: amountState.value,
+                        currencySymbol: currencySymbol,
+                        activeColor: activeColor,
                       ),
-                      SizedBox(height: 10.h),
 
-                      // Horizontal Category Selector Chips
-                      SizedBox(
-                        height: 44.h,
-                        child: ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: filteredCategories.length,
-                          itemBuilder: (context, index) {
-                            final cat = filteredCategories[index];
-                            final isSelected = selectedCategoryState.value == cat.id;
-
-                            return Padding(
-                              padding: EdgeInsets.only(right: 8.w),
-                              child: BouncyPressable(
+                      // Date + Category + Note — grouped so spaceEvenly
+                      // treats them as a single block (no large gap between).
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              _DateChip(
+                                date: selectedDateState.value,
                                 onTap: () {
                                   noteFocusNode.unfocus();
-                                  selectedCategoryState.value = cat.id;
+                                  CustomDatePickerModal.show(
+                                    context,
+                                    initialDate: selectedDateState.value,
+                                    onDateSelected: (p) => selectedDateState.value = p,
+                                  );
                                 },
-                                child: Container(
-                                  alignment: Alignment.center,
-                                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                                  decoration: BoxDecoration(
-                                    color: isSelected ? AppColors.accentGreen : AppColors.surface,
-                                    borderRadius: BorderRadius.circular(14.r),
-                                    border: Border.all(
-                                      color: isSelected ? AppColors.accentGreen : AppColors.cardBorder,
-                                      width: 1.w,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    cat.name,
-                                    style: TextStyle(
-                                      color: isSelected ? AppColors.background : AppColors.textPrimary,
-                                      fontSize: 13.sp,
-                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                                    ),
-                                  ),
+                              ),
+                              SizedBox(width: 10.w),
+                              Expanded(
+                                child: _CategoryChip(
+                                  selectedCategory: selectedCategory,
+                                  activeColor: activeColor,
+                                  onTap: () {
+                                    noteFocusNode.unfocus();
+                                    _showCategorySheet(
+                                      context,
+                                      categories: filteredCategories,
+                                      selectedId: selectedCategoryState.value,
+                                      activeColor: activeColor,
+                                      onSelected: (id) =>
+                                          selectedCategoryState.value = id,
+                                    );
+                                  },
                                 ),
                               ),
-                            );
-                          },
-                        ),
-                      )
-                          .animate()
-                          .fadeIn(duration: 420.ms, delay: 180.ms)
-                          .slideY(begin: 0.08, end: 0, duration: 420.ms, curve: Curves.easeOutCubic),
-
-                      SizedBox(height: 20.h),
-
-                      // Note Input TextField
-                      TextField(
-                        controller: noteController,
-                        focusNode: noteFocusNode,
-                        style: TextStyle(color: AppColors.textPrimary, fontSize: 13.sp),
-                        decoration: InputDecoration(
-                          hintText: 'Add note (e.g. Groceries, Coffee)...',
-                          hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12.sp),
-                          prefixIcon: Icon(Icons.edit_note_rounded, color: AppColors.textMuted, size: 20.sp),
-                          filled: true,
-                          fillColor: AppColors.surface,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16.r),
-                            borderSide: const BorderSide(color: AppColors.cardBorder),
+                            ],
                           ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16.r),
-                            borderSide: const BorderSide(color: AppColors.cardBorder),
+                          SizedBox(height: 10.h),
+                          _NoteField(
+                            controller: noteController,
+                            focusNode: noteFocusNode,
+                            activeColor: activeColor,
                           ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16.r),
-                            borderSide: BorderSide(color: AppColors.accentGreen, width: 1.5.w),
-                          ),
-                        ),
-                      )
-                          .animate()
-                          .fadeIn(duration: 440.ms, delay: 240.ms)
-                          .slideY(begin: 0.08, end: 0, duration: 440.ms, curve: Curves.easeOutCubic),
-
-                      SizedBox(height: 16.h),
+                        ],
+                      ),
                     ],
                   ),
                 ),
               ),
 
-              // Integrated Custom Keypad (hidden automatically when Note input field is focused)
-              if (!isNoteFocused.value)
-                Container(
-                  padding: EdgeInsets.only(
-                    left: 20.w,
-                    right: 20.w,
-                    top: 12.h,
-                    bottom: 16.h +
-                        (MediaQuery.of(context).viewPadding.bottom > 0
-                            ? MediaQuery.of(context).viewPadding.bottom
-                            : 8.h),
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withOpacity(0.5),
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-                    border: Border.all(color: AppColors.cardBorder, width: 1.w),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _Keypad(onKeyTap: onKeyTap),
-                      SizedBox(height: 12.h),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50.h,
-                        child: BouncyPressable(
-                          onTap: submitTransaction,
-                          child: Container(
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: AppColors.accentGreen,
-                              borderRadius: BorderRadius.circular(16.r),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.accentGreen.withOpacity(0.3),
-                                  blurRadius: 14.r,
-                                  offset: Offset(0, 4.h),
-                                ),
-                              ],
-                            ),
-                            child: Text(
-                              isEditing ? 'UPDATE TRANSACTION' : 'SAVE TRANSACTION',
-                              style: TextStyle(
-                                color: AppColors.background,
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-                    .animate()
-                    .fadeIn(duration: 460.ms, delay: 300.ms)
-                    .slideY(begin: 0.08, end: 0, duration: 460.ms, curve: Curves.easeOutCubic),
+              // ── Custom Keypad + Save ─────────────────────────────────────
+              // Rendered directly — no AnimatedOpacity, no state listener.
+              // With resizeToAvoidBottomInset: false the system keyboard simply
+              // overlays this panel; Flutter does zero work during IME open/close.
+              _KeypadPanel(
+                onKeyTap: onKeyTap,
+                onSubmit: submitTransaction,
+                isEditing: isEditing,
+                activeColor: activeColor,
+                systemBottomPad: systemBottomPad,
+              ),
             ],
           ),
         ),
       ),
     );
   }
+
+  void _showCategorySheet(
+    BuildContext context, {
+    required List<CategoryModel> categories,
+    required String? selectedId,
+    required Color activeColor,
+    required ValueChanged<String> onSelected,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _CategorySheet(
+        categories: categories,
+        selectedId: selectedId,
+        activeColor: activeColor,
+        onSelected: (id) {
+          onSelected(id);
+          Navigator.of(context).pop();
+        },
+      ),
+    );
+  }
 }
 
-class _TypeTab extends StatelessWidget {
+// ─── Type Toggle ──────────────────────────────────────────────────────────────
+
+class _TypeToggle extends StatelessWidget {
+  final bool isExpense;
+  final VoidCallback onExpense;
+  final VoidCallback onIncome;
+
+  const _TypeToggle({
+    required this.isExpense,
+    required this.onExpense,
+    required this.onIncome,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(3.r),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: AppColors.cardBorder, width: 1.w),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _ToggleTab(
+              label: 'EXPENSE',
+              isSelected: isExpense,
+              color: AppColors.expenseRed,
+              onTap: onExpense,
+            ),
+          ),
+          Expanded(
+            child: _ToggleTab(
+              label: 'INCOME',
+              isSelected: !isExpense,
+              color: AppColors.incomeGreen,
+              onTap: onIncome,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToggleTab extends StatelessWidget {
   final String label;
   final bool isSelected;
   final Color color;
   final VoidCallback onTap;
 
-  const _TypeTab({
+  const _ToggleTab({
     required this.label,
     required this.isSelected,
     required this.color,
@@ -509,25 +353,380 @@ class _TypeTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return BouncyPressable(
       onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 11.h),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: EdgeInsets.symmetric(vertical: 10.h),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isSelected ? color : Colors.transparent,
-          borderRadius: BorderRadius.circular(12.r),
+          borderRadius: BorderRadius.circular(11.r),
         ),
         child: Text(
           label,
           style: TextStyle(
             color: isSelected ? AppColors.background : AppColors.textSecondary,
             fontSize: 12.sp,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.4,
           ),
         ),
       ),
     );
   }
 }
+
+// ─── Amount Hero ──────────────────────────────────────────────────────────────
+
+class _AmountHero extends StatelessWidget {
+  final String amount;
+  final String currencySymbol;
+  final Color activeColor;
+
+  const _AmountHero({
+    required this.amount,
+    required this.currencySymbol,
+    required this.activeColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'AMOUNT',
+          style: TextStyle(
+            color: AppColors.textMuted,
+            fontSize: 10.sp,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.6,
+          ),
+        ),
+        SizedBox(height: 8.h),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(top: 10.h),
+                child: Text(
+                  currencySymbol,
+                  style: TextStyle(
+                    color: activeColor.withValues(alpha: 0.75),
+                    fontSize: 28.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              SizedBox(width: 2.w),
+              Text(
+                amount,
+                style: TextStyle(
+                  color: activeColor,
+                  fontSize: 58.sp,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
+                  height: 1.0,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: 12.h),
+        Container(
+          height: 1.5.h,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Colors.transparent,
+                activeColor.withValues(alpha: 0.4),
+                activeColor.withValues(alpha: 0.4),
+                Colors.transparent,
+              ],
+              stops: const [0.0, 0.2, 0.8, 1.0],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ─── Date Chip ────────────────────────────────────────────────────────────────
+
+class _DateChip extends StatelessWidget {
+  final DateTime date;
+  final VoidCallback onTap;
+
+  const _DateChip({required this.date, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return BouncyPressable(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: AppColors.cardBorder, width: 1.w),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.calendar_today_rounded,
+                color: AppColors.accentGreen, size: 13.sp),
+            SizedBox(width: 6.w),
+            Text(
+              DateFormat('d MMM yy').format(date),
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Category Chip ────────────────────────────────────────────────────────────
+
+class _CategoryChip extends StatelessWidget {
+  final CategoryModel? selectedCategory;
+  final Color activeColor;
+  final VoidCallback onTap;
+
+  const _CategoryChip({
+    required this.selectedCategory,
+    required this.activeColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return BouncyPressable(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: AppColors.cardBorder, width: 1.w),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.label_rounded, color: activeColor, size: 13.sp),
+            SizedBox(width: 6.w),
+            Expanded(
+              child: Text(
+                selectedCategory?.name ?? 'Category',
+                style: TextStyle(
+                  color: selectedCategory != null
+                      ? AppColors.textPrimary
+                      : AppColors.textMuted,
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(Icons.expand_more_rounded,
+                color: AppColors.textMuted, size: 16.sp),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Note Field ───────────────────────────────────────────────────────────────
+
+class _NoteField extends StatelessWidget {
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final Color activeColor;
+
+  const _NoteField({
+    required this.controller,
+    required this.focusNode,
+    required this.activeColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      focusNode: focusNode,
+      style: TextStyle(color: AppColors.textPrimary, fontSize: 13.sp),
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => focusNode.unfocus(),
+      decoration: InputDecoration(
+        hintText: 'Add a note  (e.g. Groceries, Coffee…)',
+        hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12.sp),
+        prefixIcon: Icon(Icons.edit_note_rounded,
+            color: AppColors.textMuted, size: 18.sp),
+        filled: true,
+        fillColor: AppColors.surface,
+        contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: const BorderSide(color: AppColors.cardBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: const BorderSide(color: AppColors.cardBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: activeColor, width: 1.5.w),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Category Bottom Sheet ────────────────────────────────────────────────────
+
+class _CategorySheet extends StatelessWidget {
+  final List<CategoryModel> categories;
+  final String? selectedId;
+  final Color activeColor;
+  final ValueChanged<String> onSelected;
+
+  const _CategorySheet({
+    required this.categories,
+    required this.selectedId,
+    required this.activeColor,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        border: Border.all(color: AppColors.cardBorder, width: 1.w),
+      ),
+      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Handle
+          Center(
+            child: Container(
+              width: 36.w,
+              height: 3.h,
+              decoration: BoxDecoration(
+                color: AppColors.cardBorder,
+                borderRadius: BorderRadius.circular(2.r),
+              ),
+            ),
+          ),
+          SizedBox(height: 16.h),
+          Text(
+            'SELECT CATEGORY',
+            style: TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 10.sp,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.4,
+            ),
+          ),
+          SizedBox(height: 14.h),
+          Wrap(
+            spacing: 10.w,
+            runSpacing: 10.h,
+            children: categories.map((cat) {
+              final isSelected = cat.id == selectedId;
+              return BouncyPressable(
+                onTap: () => onSelected(cat.id),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                  decoration: BoxDecoration(
+                    color: isSelected ? activeColor : AppColors.background,
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(
+                      color: isSelected ? activeColor : AppColors.cardBorder,
+                      width: 1.w,
+                    ),
+                  ),
+                  child: Text(
+                    cat.name,
+                    style: TextStyle(
+                      color: isSelected
+                          ? AppColors.background
+                          : AppColors.textPrimary,
+                      fontSize: 13.sp,
+                      fontWeight:
+                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          SizedBox(height: MediaQuery.of(context).padding.bottom),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Keypad Panel ─────────────────────────────────────────────────────────────
+
+class _KeypadPanel extends StatelessWidget {
+  final ValueChanged<String> onKeyTap;
+  final VoidCallback onSubmit;
+  final bool isEditing;
+  final Color activeColor;
+  final double systemBottomPad;
+
+  const _KeypadPanel({
+    required this.onKeyTap,
+    required this.onSubmit,
+    required this.isEditing,
+    required this.activeColor,
+    required this.systemBottomPad,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = systemBottomPad > 0 ? systemBottomPad : 12.h;
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, bottomInset + 4.h),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.55),
+        border: Border(
+          top: BorderSide(color: AppColors.cardBorder, width: 1.w),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _Keypad(onKeyTap: onKeyTap),
+          SizedBox(height: 10.h),
+          _SaveButton(
+            onSubmit: onSubmit,
+            isEditing: isEditing,
+            activeColor: activeColor,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Numeric Keypad ───────────────────────────────────────────────────────────
 
 class _Keypad extends StatelessWidget {
   final ValueChanged<String> onKeyTap;
@@ -536,33 +735,30 @@ class _Keypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '<'];
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '<'];
 
-    return GridView.builder(
+    return GridView.count(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        childAspectRatio: 2.3,
-        crossAxisSpacing: 12.w,
-        mainAxisSpacing: 10.h,
-      ),
-      itemCount: keys.length,
-      itemBuilder: (context, index) {
-        final keyStr = keys[index];
+      crossAxisCount: 3,
+      childAspectRatio: 2.6,
+      crossAxisSpacing: 8.w,
+      mainAxisSpacing: 6.h,
+      children: keys.map((key) {
         return BouncyPressable(
-          onTap: () => onKeyTap(keyStr),
+          onTap: () => onKeyTap(key),
           child: Container(
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14.r),
+              color: AppColors.background,
+              borderRadius: BorderRadius.circular(10.r),
               border: Border.all(color: AppColors.cardBorder, width: 1.w),
             ),
-            child: keyStr == '<'
-                ? Icon(Icons.backspace_rounded, color: AppColors.textPrimary, size: 18.sp)
+            child: key == '<'
+                ? Icon(Icons.backspace_outlined,
+                    color: AppColors.textPrimary, size: 16.sp)
                 : Text(
-                    keyStr,
+                    key,
                     style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 18.sp,
@@ -571,7 +767,55 @@ class _Keypad extends StatelessWidget {
                   ),
           ),
         );
-      },
+      }).toList(),
+    );
+  }
+}
+
+// ─── Save Button ──────────────────────────────────────────────────────────────
+
+class _SaveButton extends StatelessWidget {
+  final VoidCallback onSubmit;
+  final bool isEditing;
+  final Color activeColor;
+
+  const _SaveButton({
+    required this.onSubmit,
+    required this.isEditing,
+    required this.activeColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 52.h,
+      child: BouncyPressable(
+        onTap: onSubmit,
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: activeColor,
+            borderRadius: BorderRadius.circular(14.r),
+            boxShadow: [
+              BoxShadow(
+                color: activeColor.withValues(alpha: 0.28),
+                blurRadius: 16.r,
+                offset: Offset(0, 4.h),
+              ),
+            ],
+          ),
+          child: Text(
+            isEditing ? 'UPDATE TRANSACTION' : 'SAVE TRANSACTION',
+            style: TextStyle(
+              color: AppColors.background,
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.6,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

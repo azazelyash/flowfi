@@ -140,8 +140,21 @@ class TransactionController extends StateNotifier<TransactionState> {
           '${existing.amount.toStringAsFixed(2)}_${existing.date.year}_${existing.date.month}_${existing.date.day}_${existing.note ?? ''}';
       await HiveService.addDismissedDraftSignature(sig);
     }
+    final wasConfirmedToday = existing != null &&
+        existing.status == TransactionStatus.confirmed &&
+        _isToday(existing.date);
     await _repository.deleteTransaction(id);
     await loadMonthTransactions(state.selectedMonth);
+    if (wasConfirmedToday) {
+      await NotificationService.scheduleDailyReminder();
+    }
+  }
+
+  bool _isToday(DateTime date) {
+    final now = DateTime.now();
+    return date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
   }
 
   Future<void> dismissDraftTransaction(TransactionModel draft) async {
