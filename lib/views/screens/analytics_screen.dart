@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +11,7 @@ import '../../controllers/currency_controller.dart';
 import '../../controllers/summary_controller.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../data/models/category_model.dart';
 import '../../data/models/enums.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_month_picker_modal.dart';
@@ -209,10 +211,14 @@ class AnalyticsScreen extends HookConsumerWidget {
                                 sideTitles: SideTitles(
                                   showTitles: true,
                                   reservedSize: 22.h,
-                                  interval: (daysInMonth / 4).floorToDouble(),
+                                  interval: (daysInMonth / 4).ceilToDouble(),
                                   getTitlesWidget: (val, meta) {
+                                    // Skip first and last to prevent edge overlap
+                                    if (val == meta.min || val == meta.max) {
+                                      return const SizedBox.shrink();
+                                    }
                                     return Text(
-                                      'Day ${val.toInt()}',
+                                      'D${val.toInt()}',
                                       style: TextStyle(
                                         color: AppColors.textMuted,
                                         fontSize: 10.sp,
@@ -308,6 +314,20 @@ class AnalyticsScreen extends HookConsumerWidget {
                   .animate()
                   .fadeIn(duration: 380.ms, delay: 100.ms)
                   .slideY(begin: 0.08, end: 0, duration: 380.ms, curve: Curves.easeOutCubic),
+
+              SizedBox(height: 16.h),
+
+              // ── Expense Pie Chart ─────────────────────────────────────────
+              if (summary.categoryTotals.isNotEmpty)
+                _CategoryPieChart(
+                  categoryTotals: summary.categoryTotals,
+                  categories: categories,
+                  totalExpense: totalExpense,
+                  currencySymbol: currencySymbol,
+                )
+                    .animate()
+                    .fadeIn(duration: 400.ms, delay: 120.ms)
+                    .scale(begin: const Offset(0.94, 0.94), end: const Offset(1, 1), duration: 400.ms, curve: Curves.easeOutCubic),
 
               SizedBox(height: 24.h),
 
@@ -529,3 +549,226 @@ class _StatCard extends StatelessWidget {
     );
   }
 }
+
+// ─── Animated Donut Pie Chart ─────────────────────────────────────────────────
+
+class _CategoryPieChart extends HookWidget {
+  final List<CategoryTotalItem> categoryTotals;
+  final List<CategoryModel> categories;
+  final double totalExpense;
+  final String currencySymbol;
+
+  const _CategoryPieChart({
+    required this.categoryTotals,
+    required this.categories,
+    required this.totalExpense,
+    required this.currencySymbol,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final touchedIndex = useState<int>(-1);
+
+    final sections = <PieChartSectionData>[];
+    for (int i = 0; i < categoryTotals.length; i++) {
+      final item = categoryTotals[i];
+      final cat = categories.firstWhere(
+        (c) => c.id == item.categoryId,
+        orElse: () => categories.first,
+      );
+      final catColor = Color(cat.colorHex);
+      final percent = totalExpense > 0 ? (item.amount / totalExpense) * 100 : 0.0;
+      final isTouched = touchedIndex.value == i;
+
+      sections.add(
+        PieChartSectionData(
+          value: item.amount,
+          color: catColor,
+          radius: isTouched ? 66.r : 54.r,
+          title: percent >= 5 ? '${percent.toStringAsFixed(0)}%' : '',
+          titleStyle: TextStyle(
+            fontSize: isTouched ? 13.sp : 11.sp,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+            shadows: const [Shadow(color: Colors.black26, blurRadius: 4)],
+          ),
+          borderSide: isTouched
+              ? BorderSide(color: catColor.withValues(alpha: 0.6), width: 2.w)
+              : const BorderSide(color: Colors.transparent),
+        ),
+      );
+    }
+
+    // Center label
+    final touched = touchedIndex.value >= 0 && touchedIndex.value < categoryTotals.length;
+    final centerCat = touched
+        ? categories.firstWhere(
+            (c) => c.id == categoryTotals[touchedIndex.value].categoryId,
+            orElse: () => categories.first,
+          )
+        : null;
+    final centerLabel = touched ? centerCat!.name : 'Expenses';
+    final centerAmount = touched
+        ? '$currencySymbol${categoryTotals[touchedIndex.value].amount.toStringAsFixed(0)}'
+        : '$currencySymbol${totalExpense.toStringAsFixed(0)}';
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(18.w, 18.h, 18.w, 16.h),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: AppColors.cardBorder, width: 1.w),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'EXPENSE DISTRIBUTION',
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+            ),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            'Tap a slice to inspect',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 11.sp),
+          ),
+          SizedBox(height: 16.h),
+
+          SizedBox(
+            height: 240.h,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                PieChart(
+                    PieChartData(
+                      sections: sections,
+                      centerSpaceRadius: 62.r,
+                      sectionsSpace: 2.5,
+                      startDegreeOffset: -90,
+                      pieTouchData: PieTouchData(
+                        touchCallback: (event, response) {
+                          if (!event.isInterestedForInteractions ||
+                              response == null ||
+                              response.touchedSection == null) {
+                            touchedIndex.value = -1;
+                            return;
+                          }
+                          touchedIndex.value =
+                              response.touchedSection!.touchedSectionIndex;
+                        },
+                      ),
+                    ),
+                    swapAnimationDuration: const Duration(milliseconds: 280),
+                    swapAnimationCurve: Curves.easeOutCubic,
+                  ),
+                  // Center hole label
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: Column(
+                      key: ValueKey('$centerLabel$centerAmount'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          centerAmount,
+                          style: TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        SizedBox(
+                          width: 90.w,
+                          child: Text(
+                            centerLabel,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+            ),
+          ),
+
+          SizedBox(height: 14.h),
+
+          // Scrollable legend
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: List.generate(categoryTotals.length, (i) {
+                final item = categoryTotals[i];
+                final cat = categories.firstWhere(
+                  (c) => c.id == item.categoryId,
+                  orElse: () => categories.first,
+                );
+                final catColor = Color(cat.colorHex);
+                final isActive = touchedIndex.value == i;
+
+                return GestureDetector(
+                  onTap: () =>
+                      touchedIndex.value = isActive ? -1 : i,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: EdgeInsets.only(right: 8.w),
+                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                    decoration: BoxDecoration(
+                      color: isActive
+                          ? catColor.withValues(alpha: 0.18)
+                          : AppColors.background,
+                      borderRadius: BorderRadius.circular(8.r),
+                      border: Border.all(
+                        color: isActive ? catColor : AppColors.cardBorder,
+                        width: 1.w,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8.r,
+                          height: 8.r,
+                          decoration: BoxDecoration(
+                            color: catColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        SizedBox(width: 5.w),
+                        Text(
+                          cat.name,
+                          style: TextStyle(
+                            color: isActive
+                                ? AppColors.textPrimary
+                                : AppColors.textSecondary,
+                            fontSize: 11.sp,
+                            fontWeight: isActive
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
