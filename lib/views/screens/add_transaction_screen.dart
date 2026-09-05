@@ -22,17 +22,12 @@ class AddTransactionScreen extends HookConsumerWidget {
 
   const AddTransactionScreen({super.key, this.initialTransaction});
 
-  static Future<void> navigate(BuildContext context,
-      {TransactionModel? initialTransaction}) {
+  static Future<void> navigate(BuildContext context, {TransactionModel? initialTransaction}) {
     return Navigator.of(context).push<void>(
       PageRouteBuilder(
-        pageBuilder: (_, animation, _a) =>
-            AddTransactionScreen(initialTransaction: initialTransaction),
+        pageBuilder: (_, animation, _a) => AddTransactionScreen(initialTransaction: initialTransaction),
         transitionsBuilder: (_, animation, _b, child) {
-          final tween = Tween<Offset>(
-            begin: const Offset(0, 1),
-            end: Offset.zero,
-          ).chain(CurveTween(curve: Curves.easeOutCubic));
+          final tween = Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).chain(CurveTween(curve: Curves.easeOutCubic));
           return SlideTransition(position: animation.drive(tween), child: child);
         },
         transitionDuration: const Duration(milliseconds: 300),
@@ -44,30 +39,17 @@ class AddTransactionScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isEditing = initialTransaction != null;
 
-    final typeState = useState<TransactionType>(
-      initialTransaction?.type == TransactionType.savings
-          ? TransactionType.expense
-          : (initialTransaction?.type ?? TransactionType.expense),
-    );
+    final typeState = useState<TransactionType>(initialTransaction?.type == TransactionType.savings ? TransactionType.expense : (initialTransaction?.type ?? TransactionType.expense));
 
-    final amountState = useState<String>(
-      initialTransaction != null
-          ? (initialTransaction!.amount.truncateToDouble() ==
-                  initialTransaction!.amount
-              ? initialTransaction!.amount.toInt().toString()
-              : initialTransaction!.amount.toStringAsFixed(2))
-          : '0',
-    );
+    final amountState = useState<String>(initialTransaction != null ? (initialTransaction!.amount.truncateToDouble() == initialTransaction!.amount ? initialTransaction!.amount.toInt().toString() : initialTransaction!.amount.toStringAsFixed(2)) : '0');
 
     final selectedCategoryState = useState<String?>(initialTransaction?.categoryId);
-    final selectedDateState =
-        useState<DateTime>(initialTransaction?.date ?? DateTime.now());
+    final selectedDateState = useState<DateTime>(initialTransaction?.date ?? DateTime.now());
     final noteController = useTextEditingController(text: initialTransaction?.note ?? '');
     final noteFocusNode = useFocusNode();
 
     final categories = ref.watch(categoryControllerProvider);
-    final filteredCategories =
-        categories.where((c) => c.type == typeState.value).toList();
+    final filteredCategories = categories.where((c) => c.type == typeState.value).toList();
 
     useEffect(() {
       if (filteredCategories.isNotEmpty && selectedCategoryState.value == null) {
@@ -79,16 +61,14 @@ class AddTransactionScreen extends HookConsumerWidget {
     void onKeyTap(String value) {
       if (value == '<') {
         if (amountState.value.length > 1) {
-          amountState.value =
-              amountState.value.substring(0, amountState.value.length - 1);
+          amountState.value = amountState.value.substring(0, amountState.value.length - 1);
         } else {
           amountState.value = '0';
         }
       } else if (value == '.') {
         if (!amountState.value.contains('.')) amountState.value += '.';
       } else {
-        amountState.value =
-            amountState.value == '0' ? value : amountState.value + value;
+        amountState.value = amountState.value == '0' ? value : amountState.value + value;
       }
     }
 
@@ -97,26 +77,14 @@ class AddTransactionScreen extends HookConsumerWidget {
       if (parsedAmount == null || parsedAmount <= 0) return;
       if (selectedCategoryState.value == null) return;
 
-      final newTx = TransactionModel(
-        id: isEditing ? initialTransaction!.id : const Uuid().v4(),
-        amount: parsedAmount,
-        type: typeState.value,
-        categoryId: selectedCategoryState.value!,
-        date: selectedDateState.value,
-        note: noteController.text.trim(),
-        status: TransactionStatus.confirmed,
-      );
+      final newTx = TransactionModel(id: isEditing ? initialTransaction!.id : const Uuid().v4(), amount: parsedAmount, type: typeState.value, categoryId: selectedCategoryState.value!, date: selectedDateState.value, note: noteController.text.trim(), status: TransactionStatus.confirmed);
 
       await ref.read(transactionControllerProvider.notifier).addTransaction(newTx);
       await ref.read(audioControllerProvider.notifier).playExpenseAddedChime();
 
       if (context.mounted) {
         Navigator.of(context).pop();
-        CustomToast.show(
-          context,
-          message: isEditing ? 'Transaction updated' : 'Transaction logged',
-          icon: Icons.check_circle_rounded,
-        );
+        CustomToast.show(context, message: isEditing ? 'Transaction updated' : 'Transaction logged', icon: Icons.check_circle_rounded);
       }
     }
 
@@ -125,12 +93,7 @@ class AddTransactionScreen extends HookConsumerWidget {
     final activeColor = isExpense ? AppColors.expenseRed : AppColors.incomeGreen;
     final systemBottomPad = MediaQuery.of(context).padding.bottom;
 
-    final selectedCategory = filteredCategories.isEmpty
-        ? null
-        : filteredCategories.firstWhere(
-            (c) => c.id == selectedCategoryState.value,
-            orElse: () => filteredCategories.first,
-          );
+    final selectedCategory = filteredCategories.isEmpty ? null : filteredCategories.firstWhere((c) => c.id == selectedCategoryState.value, orElse: () => filteredCategories.first);
 
     return GestureDetector(
       onTap: noteFocusNode.unfocus,
@@ -148,17 +111,12 @@ class AddTransactionScreen extends HookConsumerWidget {
             onTap: () => Navigator.of(context).pop(),
             child: Padding(
               padding: EdgeInsets.only(left: 16.w),
-              child: Icon(Icons.close_rounded,
-                  color: AppColors.textSecondary, size: 22.sp),
+              child: Icon(Icons.close_rounded, color: AppColors.textSecondary, size: 22.sp),
             ),
           ),
           title: Text(
             isEditing ? 'Edit Transaction' : 'Log Transaction',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w700,
-            ),
+            style: TextStyle(color: AppColors.textPrimary, fontSize: 16.sp, fontWeight: FontWeight.w700),
           ),
         ),
         body: SafeArea(
@@ -192,11 +150,7 @@ class AddTransactionScreen extends HookConsumerWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       // Amount hero
-                      _AmountHero(
-                        amount: amountState.value,
-                        currencySymbol: currencySymbol,
-                        activeColor: activeColor,
-                      ),
+                      _AmountHero(amount: amountState.value, currencySymbol: currencySymbol, activeColor: activeColor),
 
                       // Date + Category + Note — grouped so spaceEvenly
                       // treats them as a single block (no large gap between).
@@ -209,11 +163,7 @@ class AddTransactionScreen extends HookConsumerWidget {
                                 date: selectedDateState.value,
                                 onTap: () {
                                   noteFocusNode.unfocus();
-                                  CustomDatePickerModal.show(
-                                    context,
-                                    initialDate: selectedDateState.value,
-                                    onDateSelected: (p) => selectedDateState.value = p,
-                                  );
+                                  CustomDatePickerModal.show(context, initialDate: selectedDateState.value, onDateSelected: (p) => selectedDateState.value = p);
                                 },
                               ),
                               SizedBox(width: 10.w),
@@ -223,25 +173,14 @@ class AddTransactionScreen extends HookConsumerWidget {
                                   activeColor: activeColor,
                                   onTap: () {
                                     noteFocusNode.unfocus();
-                                    _showCategorySheet(
-                                      context,
-                                      categories: filteredCategories,
-                                      selectedId: selectedCategoryState.value,
-                                      activeColor: activeColor,
-                                      onSelected: (id) =>
-                                          selectedCategoryState.value = id,
-                                    );
+                                    _showCategorySheet(context, categories: filteredCategories, selectedId: selectedCategoryState.value, activeColor: activeColor, onSelected: (id) => selectedCategoryState.value = id);
                                   },
                                 ),
                               ),
                             ],
                           ),
                           SizedBox(height: 10.h),
-                          _NoteField(
-                            controller: noteController,
-                            focusNode: noteFocusNode,
-                            activeColor: activeColor,
-                          ),
+                          _NoteField(controller: noteController, focusNode: noteFocusNode, activeColor: activeColor),
                         ],
                       ),
                     ],
@@ -253,13 +192,7 @@ class AddTransactionScreen extends HookConsumerWidget {
               // Rendered directly — no AnimatedOpacity, no state listener.
               // With resizeToAvoidBottomInset: false the system keyboard simply
               // overlays this panel; Flutter does zero work during IME open/close.
-              _KeypadPanel(
-                onKeyTap: onKeyTap,
-                onSubmit: submitTransaction,
-                isEditing: isEditing,
-                activeColor: activeColor,
-                systemBottomPad: systemBottomPad,
-              ),
+              _KeypadPanel(onKeyTap: onKeyTap, onSubmit: submitTransaction, isEditing: isEditing, activeColor: activeColor, systemBottomPad: systemBottomPad),
             ],
           ),
         ),
@@ -267,13 +200,7 @@ class AddTransactionScreen extends HookConsumerWidget {
     );
   }
 
-  void _showCategorySheet(
-    BuildContext context, {
-    required List<CategoryModel> categories,
-    required String? selectedId,
-    required Color activeColor,
-    required ValueChanged<String> onSelected,
-  }) {
+  void _showCategorySheet(BuildContext context, {required List<CategoryModel> categories, required String? selectedId, required Color activeColor, required ValueChanged<String> onSelected}) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -297,11 +224,7 @@ class _TypeToggle extends StatelessWidget {
   final VoidCallback onExpense;
   final VoidCallback onIncome;
 
-  const _TypeToggle({
-    required this.isExpense,
-    required this.onExpense,
-    required this.onIncome,
-  });
+  const _TypeToggle({required this.isExpense, required this.onExpense, required this.onIncome});
 
   @override
   Widget build(BuildContext context) {
@@ -315,20 +238,10 @@ class _TypeToggle extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: _ToggleTab(
-              label: 'EXPENSE',
-              isSelected: isExpense,
-              color: AppColors.expenseRed,
-              onTap: onExpense,
-            ),
+            child: _ToggleTab(label: 'EXPENSE', isSelected: isExpense, color: AppColors.expenseRed, onTap: onExpense),
           ),
           Expanded(
-            child: _ToggleTab(
-              label: 'INCOME',
-              isSelected: !isExpense,
-              color: AppColors.incomeGreen,
-              onTap: onIncome,
-            ),
+            child: _ToggleTab(label: 'INCOME', isSelected: !isExpense, color: AppColors.incomeGreen, onTap: onIncome),
           ),
         ],
       ),
@@ -342,12 +255,7 @@ class _ToggleTab extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
 
-  const _ToggleTab({
-    required this.label,
-    required this.isSelected,
-    required this.color,
-    required this.onTap,
-  });
+  const _ToggleTab({required this.label, required this.isSelected, required this.color, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -357,18 +265,10 @@ class _ToggleTab extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: EdgeInsets.symmetric(vertical: 10.h),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isSelected ? color : Colors.transparent,
-          borderRadius: BorderRadius.circular(11.r),
-        ),
+        decoration: BoxDecoration(color: isSelected ? color : Colors.transparent, borderRadius: BorderRadius.circular(11.r)),
         child: Text(
           label,
-          style: TextStyle(
-            color: isSelected ? AppColors.background : AppColors.textSecondary,
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.4,
-          ),
+          style: TextStyle(color: isSelected ? AppColors.background : AppColors.textSecondary, fontSize: 12.sp, fontWeight: FontWeight.w800, letterSpacing: 0.4),
         ),
       ),
     );
@@ -382,11 +282,7 @@ class _AmountHero extends StatelessWidget {
   final String currencySymbol;
   final Color activeColor;
 
-  const _AmountHero({
-    required this.amount,
-    required this.currencySymbol,
-    required this.activeColor,
-  });
+  const _AmountHero({required this.amount, required this.currencySymbol, required this.activeColor});
 
   @override
   Widget build(BuildContext context) {
@@ -395,12 +291,7 @@ class _AmountHero extends StatelessWidget {
       children: [
         Text(
           'AMOUNT',
-          style: TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 10.sp,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.6,
-          ),
+          style: TextStyle(color: AppColors.textMuted, fontSize: 10.sp, fontWeight: FontWeight.w700, letterSpacing: 1.6),
         ),
         SizedBox(height: 8.h),
         FittedBox(
@@ -412,23 +303,13 @@ class _AmountHero extends StatelessWidget {
                 padding: EdgeInsets.only(top: 10.h),
                 child: Text(
                   currencySymbol,
-                  style: TextStyle(
-                    color: activeColor.withValues(alpha: 0.75),
-                    fontSize: 28.sp,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(color: activeColor.withValues(alpha: 0.75), fontSize: 28.sp, fontWeight: FontWeight.w700),
                 ),
               ),
               SizedBox(width: 2.w),
               Text(
                 amount,
-                style: TextStyle(
-                  color: activeColor,
-                  fontSize: 58.sp,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
-                  height: 1.0,
-                ),
+                style: TextStyle(color: activeColor, fontSize: 58.sp, fontWeight: FontWeight.w800, letterSpacing: -1, height: 1.0),
               ),
             ],
           ),
@@ -437,15 +318,7 @@ class _AmountHero extends StatelessWidget {
         Container(
           height: 1.5.h,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Colors.transparent,
-                activeColor.withValues(alpha: 0.4),
-                activeColor.withValues(alpha: 0.4),
-                Colors.transparent,
-              ],
-              stops: const [0.0, 0.2, 0.8, 1.0],
-            ),
+            gradient: LinearGradient(colors: [Colors.transparent, activeColor.withValues(alpha: 0.4), activeColor.withValues(alpha: 0.4), Colors.transparent], stops: const [0.0, 0.2, 0.8, 1.0]),
           ),
         ),
       ],
@@ -475,16 +348,11 @@ class _DateChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.calendar_today_rounded,
-                color: AppColors.accentGreen, size: 13.sp),
+            Icon(Icons.calendar_today_rounded, color: AppColors.accentGreen, size: 13.sp),
             SizedBox(width: 6.w),
             Text(
               DateFormat('d MMM yy').format(date),
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: AppColors.textPrimary, fontSize: 12.sp, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -500,11 +368,7 @@ class _CategoryChip extends StatelessWidget {
   final Color activeColor;
   final VoidCallback onTap;
 
-  const _CategoryChip({
-    required this.selectedCategory,
-    required this.activeColor,
-    required this.onTap,
-  });
+  const _CategoryChip({required this.selectedCategory, required this.activeColor, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -525,18 +389,11 @@ class _CategoryChip extends StatelessWidget {
             Expanded(
               child: Text(
                 selectedCategory?.name ?? 'Category',
-                style: TextStyle(
-                  color: selectedCategory != null
-                      ? AppColors.textPrimary
-                      : AppColors.textMuted,
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: selectedCategory != null ? AppColors.textPrimary : AppColors.textMuted, fontSize: 12.sp, fontWeight: FontWeight.w600),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Icon(Icons.expand_more_rounded,
-                color: AppColors.textMuted, size: 16.sp),
+            Icon(Icons.expand_more_rounded, color: AppColors.textMuted, size: 16.sp),
           ],
         ),
       ),
@@ -551,11 +408,7 @@ class _NoteField extends StatelessWidget {
   final FocusNode focusNode;
   final Color activeColor;
 
-  const _NoteField({
-    required this.controller,
-    required this.focusNode,
-    required this.activeColor,
-  });
+  const _NoteField({required this.controller, required this.focusNode, required this.activeColor});
 
   @override
   Widget build(BuildContext context) {
@@ -568,8 +421,7 @@ class _NoteField extends StatelessWidget {
       decoration: InputDecoration(
         hintText: 'Add a note  (e.g. Groceries, Coffee…)',
         hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12.sp),
-        prefixIcon: Icon(Icons.edit_note_rounded,
-            color: AppColors.textMuted, size: 18.sp),
+        prefixIcon: Icon(Icons.edit_note_rounded, color: AppColors.textMuted, size: 18.sp),
         filled: true,
         fillColor: AppColors.surface,
         contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
@@ -598,12 +450,7 @@ class _CategorySheet extends StatelessWidget {
   final Color activeColor;
   final ValueChanged<String> onSelected;
 
-  const _CategorySheet({
-    required this.categories,
-    required this.selectedId,
-    required this.activeColor,
-    required this.onSelected,
-  });
+  const _CategorySheet({required this.categories, required this.selectedId, required this.activeColor, required this.onSelected});
 
   @override
   Widget build(BuildContext context) {
@@ -623,21 +470,13 @@ class _CategorySheet extends StatelessWidget {
             child: Container(
               width: 36.w,
               height: 3.h,
-              decoration: BoxDecoration(
-                color: AppColors.cardBorder,
-                borderRadius: BorderRadius.circular(2.r),
-              ),
+              decoration: BoxDecoration(color: AppColors.cardBorder, borderRadius: BorderRadius.circular(2.r)),
             ),
           ),
           SizedBox(height: 16.h),
           Text(
             'SELECT CATEGORY',
-            style: TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 10.sp,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.4,
-            ),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 10.sp, fontWeight: FontWeight.w700, letterSpacing: 1.4),
           ),
           SizedBox(height: 14.h),
           Wrap(
@@ -649,26 +488,15 @@ class _CategorySheet extends StatelessWidget {
                 onTap: () => onSelected(cat.id),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
                   decoration: BoxDecoration(
                     color: isSelected ? activeColor : AppColors.background,
                     borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(
-                      color: isSelected ? activeColor : AppColors.cardBorder,
-                      width: 1.w,
-                    ),
+                    border: Border.all(color: isSelected ? activeColor : AppColors.cardBorder, width: 1.w),
                   ),
                   child: Text(
                     cat.name,
-                    style: TextStyle(
-                      color: isSelected
-                          ? AppColors.background
-                          : AppColors.textPrimary,
-                      fontSize: 13.sp,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
-                    ),
+                    style: TextStyle(color: isSelected ? AppColors.background : AppColors.textPrimary, fontSize: 13.sp, fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500),
                   ),
                 ),
               );
@@ -690,13 +518,7 @@ class _KeypadPanel extends StatelessWidget {
   final Color activeColor;
   final double systemBottomPad;
 
-  const _KeypadPanel({
-    required this.onKeyTap,
-    required this.onSubmit,
-    required this.isEditing,
-    required this.activeColor,
-    required this.systemBottomPad,
-  });
+  const _KeypadPanel({required this.onKeyTap, required this.onSubmit, required this.isEditing, required this.activeColor, required this.systemBottomPad});
 
   @override
   Widget build(BuildContext context) {
@@ -715,11 +537,7 @@ class _KeypadPanel extends StatelessWidget {
         children: [
           _Keypad(onKeyTap: onKeyTap),
           SizedBox(height: 10.h),
-          _SaveButton(
-            onSubmit: onSubmit,
-            isEditing: isEditing,
-            activeColor: activeColor,
-          ),
+          _SaveButton(onSubmit: onSubmit, isEditing: isEditing, activeColor: activeColor),
         ],
       ),
     );
@@ -741,7 +559,7 @@ class _Keypad extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 3,
-      childAspectRatio: 2.6,
+      childAspectRatio: 2.0,
       crossAxisSpacing: 8.w,
       mainAxisSpacing: 6.h,
       children: keys.map((key) {
@@ -755,15 +573,10 @@ class _Keypad extends StatelessWidget {
               border: Border.all(color: AppColors.cardBorder, width: 1.w),
             ),
             child: key == '<'
-                ? Icon(Icons.backspace_outlined,
-                    color: AppColors.textPrimary, size: 16.sp)
+                ? Icon(Icons.backspace_outlined, color: AppColors.textPrimary, size: 16.sp)
                 : Text(
                     key,
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: AppColors.textPrimary, fontSize: 18.sp, fontWeight: FontWeight.w600),
                   ),
           ),
         );
@@ -779,11 +592,7 @@ class _SaveButton extends StatelessWidget {
   final bool isEditing;
   final Color activeColor;
 
-  const _SaveButton({
-    required this.onSubmit,
-    required this.isEditing,
-    required this.activeColor,
-  });
+  const _SaveButton({required this.onSubmit, required this.isEditing, required this.activeColor});
 
   @override
   Widget build(BuildContext context) {
@@ -797,22 +606,11 @@ class _SaveButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: activeColor,
             borderRadius: BorderRadius.circular(14.r),
-            boxShadow: [
-              BoxShadow(
-                color: activeColor.withValues(alpha: 0.28),
-                blurRadius: 16.r,
-                offset: Offset(0, 4.h),
-              ),
-            ],
+            boxShadow: [BoxShadow(color: activeColor.withValues(alpha: 0.28), blurRadius: 16.r, offset: Offset(0, 4.h))],
           ),
           child: Text(
             isEditing ? 'UPDATE TRANSACTION' : 'SAVE TRANSACTION',
-            style: TextStyle(
-              color: AppColors.background,
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
-            ),
+            style: TextStyle(color: AppColors.background, fontSize: 14.sp, fontWeight: FontWeight.w800, letterSpacing: 0.6),
           ),
         ),
       ),
