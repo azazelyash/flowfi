@@ -1,7 +1,7 @@
 name: expense_tracker
 description: "Flowfi - Offline-First Expense & Cashflow Tracker"
 publish_to: 'none'
-version: 1.0.0+8
+version: 1.0.0+9
 
 environment:
   sdk: ^3.11.0

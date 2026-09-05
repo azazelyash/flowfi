@@ -9,6 +9,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../controllers/category_controller.dart';
 import '../../controllers/currency_controller.dart';
+import '../../controllers/net_balance_controller.dart';
 import '../../controllers/notification_preferences_controller.dart';
 import '../../controllers/profile_controller.dart';
 import '../../controllers/summary_controller.dart';
@@ -18,6 +19,7 @@ import '../../data/models/enums.dart';
 import '../../data/models/user_profile_model.dart';
 import '../modals/draft_review_modal.dart';
 import '../modals/transaction_details_modal.dart';
+import '../screens/net_balance_screen.dart';
 import '../widgets/animated_summary_card.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_month_picker_modal.dart';
@@ -212,6 +214,13 @@ class DashboardScreen extends HookConsumerWidget {
                         end: 0,
                         duration: 400.ms,
                         curve: Curves.easeOutCubic),
+                SizedBox(height: 12.h),
+
+                // Lifetime Net Balance Card
+                const _LifetimeNetCard()
+                    .animate()
+                    .fadeIn(duration: 420.ms, delay: 60.ms)
+                    .slideY(begin: 0.08, end: 0, duration: 420.ms, curve: Curves.easeOutCubic),
                 SizedBox(height: 20.h),
 
                 // Category Breakdown Section
@@ -547,5 +556,113 @@ class _DashboardCategoryBreakdown extends HookConsumerWidget {
       default:
         return Icons.category_rounded;
     }
+  }
+}
+
+// ── Lifetime Net Balance Card ─────────────────────────────────────
+
+class _LifetimeNetCard extends ConsumerWidget {
+  const _LifetimeNetCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final netAsync = ref.watch(netBalanceProvider);
+    final currencySymbol = ref.watch(currencySymbolProvider);
+
+    return netAsync.when(
+      loading: () => Container(
+        height: 72.h,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18.r),
+        ),
+      ),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (result) {
+        final net = result.netBalance;
+        final isPositive = net >= 0;
+        final netColor = isPositive ? AppColors.incomeGreen : AppColors.expenseRed;
+        final formatter = NumberFormat.currency(symbol: currencySymbol, decimalDigits: 0);
+
+        return BouncyPressable(
+          onTap: () => NetBalanceScreen.navigate(context),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(18.r),
+              border: Border.all(color: AppColors.cardBorder, width: 1.w),
+            ),
+            child: Row(
+              children: [
+                // Left — icon
+                Container(
+                  width: 38.r,
+                  height: 38.r,
+                  decoration: BoxDecoration(
+                    color: netColor.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    isPositive ? Icons.savings_rounded : Icons.trending_down_rounded,
+                    color: netColor,
+                    size: 18.sp,
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                // Labels
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'LIFETIME NET BALANCE',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 10.sp,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      'All-time income minus expenses',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 10.sp,
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                // Animated amount
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: net),
+                  duration: const Duration(milliseconds: 1100),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, val, _) => Text(
+                    '${isPositive ? '+' : ''}${formatter.format(val)}',
+                    style: TextStyle(
+                      color: netColor,
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      shadows: [
+                        Shadow(
+                          color: netColor.withValues(alpha: 0.3),
+                          blurRadius: 8.r,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(width: 6.w),
+                Icon(Icons.chevron_right_rounded,
+                    color: AppColors.textMuted, size: 18.sp),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }

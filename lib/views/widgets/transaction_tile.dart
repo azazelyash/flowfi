@@ -96,37 +96,15 @@ class TransactionTile extends HookConsumerWidget {
               ),
             ),
             SizedBox(width: 12.w),
-            // Amount + Type Badge
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formattedAmount,
-                  style: TextStyle(
-                    color: amountColor,
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 2.h),
-                  decoration: BoxDecoration(
-                    color: amountColor.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(6.r),
-                  ),
-                  child: Text(
-                    transaction.type.name.toUpperCase(),
-                    style: TextStyle(
-                      color: amountColor,
-                      fontSize: 9.sp,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                ),
-              ],
+            // Amount
+            Text(
+              formattedAmount,
+              style: TextStyle(
+                color: amountColor,
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+              ),
             ),
           ],
         ),

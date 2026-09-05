@@ -5,9 +5,8 @@ import 'package:intl/intl.dart';
 
 import '../../controllers/currency_controller.dart';
 import '../../controllers/summary_controller.dart';
+import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
-import '../screens/net_balance_screen.dart';
-import 'bouncy_pressable.dart';
 import 'shimmer_loading.dart';
 
 class AnimatedSummaryCard extends HookConsumerWidget {
@@ -17,6 +16,9 @@ class AnimatedSummaryCard extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final summaryAsync = ref.watch(monthlySummaryProvider);
     final currencySymbol = ref.watch(currencySymbolProvider);
+    final selectedMonth = ref.watch(
+      transactionControllerProvider.select((s) => s.selectedMonth),
+    );
 
     return summaryAsync.when(
       data: (summary) {
@@ -80,87 +82,6 @@ class AnimatedSummaryCard extends HookConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Top Row Header with Net Savings Label & Lifetime Net Balance Chip
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 10.w, vertical: 4.h),
-                          decoration: BoxDecoration(
-                            color: accentColor.withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(12.r),
-                            border: Border.all(
-                              color: accentColor.withOpacity(0.3),
-                              width: 1.w,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 6.r,
-                                height: 6.r,
-                                decoration: BoxDecoration(
-                                  color: accentColor,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: accentColor,
-                                      blurRadius: 6.r,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              SizedBox(width: 6.w),
-                              Text(
-                                'NET SAVINGS',
-                                style: TextStyle(
-                                  color: accentColor,
-                                  fontSize: 10.sp,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.2,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        // Lifetime Net Balance Navigation Pill
-                        BouncyPressable(
-                          onTap: () => NetBalanceScreen.navigate(context),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 10.w, vertical: 4.h),
-                            decoration: BoxDecoration(
-                              color: AppColors.accentGreen.withOpacity(0.18),
-                              borderRadius: BorderRadius.circular(12.r),
-                              border: Border.all(
-                                color: AppColors.accentGreen.withOpacity(0.4),
-                                width: 1.w,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Text(
-                                  'Net Balance',
-                                  style: TextStyle(
-                                    color: AppColors.accentGreen,
-                                    fontSize: 11.sp,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                SizedBox(width: 3.w),
-                                Icon(Icons.chevron_right_rounded,
-                                    color: AppColors.accentGreen, size: 14.sp),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    SizedBox(height: 14.h),
 
                     // Animated Large Net Savings Figure
                     Center(
@@ -196,6 +117,17 @@ class AnimatedSummaryCard extends HookConsumerWidget {
                       ),
                     ),
 
+                    SizedBox(height: 4.h),
+                    Center(
+                      child: Text(
+                        "${DateFormat('MMM yyyy').format(selectedMonth)} · Net Transaction",
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                     SizedBox(height: 20.h),
                     Divider(
                         color: AppColors.cardBorder.withOpacity(0.5), height: 1.h),
