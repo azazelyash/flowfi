@@ -60,6 +60,14 @@ class SmsService {
     required String currencySymbol,
     required List<TransactionModel> existingTransactions,
   }) async {
+    final bankBal = parseAvailableBalance(text);
+    if (bankBal != null && HiveService.isBankBalanceSyncEnabled) {
+      final existingTime = HiveService.latestBankBalanceTime;
+      if (existingTime == null || timestamp.isAfter(existingTime)) {
+        await HiveService.saveLatestBankBalance(bankBal, timestamp, text);
+      }
+    }
+
     final parsedTx = parseSmsText(
       body: text,
       date: timestamp,
@@ -70,7 +78,7 @@ class SmsService {
 
     // Check if user dismissed this transaction previously
     final signature =
-        '${parsedTx.amount.toStringAsFixed(2)}_${parsedTx.date.year}_${parsedTx.date.month}_${parsedTx.date.day}_${parsedTx.note ?? ''}';
+        '${parsedTx.amount.toStringAsFixed(2)}_${parsedTx.date.year}_${parsedTx.date.month}_${parsedTx.date.day}_${parsedTx.note}';
     if (HiveService.dismissedDraftSignatures.contains(signature)) {
       return null;
     }
@@ -81,14 +89,14 @@ class SmsService {
           tx.date.year == parsedTx.date.year &&
           tx.date.month == parsedTx.date.month &&
           tx.date.day == parsedTx.date.day &&
-          (tx.note ?? '').toLowerCase() == (parsedTx.note ?? '').toLowerCase(),
+          tx.note.toLowerCase() == parsedTx.note.toLowerCase(),
     );
 
     if (isDuplicate) return null;
 
     await const LocalDataSource().saveTransaction(parsedTx);
     await NotificationService.showDraftNotification(
-      merchant: parsedTx.note ?? 'Bank Transaction',
+      merchant: parsedTx.note.isNotEmpty ? parsedTx.note : 'Bank Transaction',
       amount: parsedTx.amount,
       currencySymbol: currencySymbol,
     );
@@ -316,5 +324,40 @@ class SmsService {
     );
 
     return matched.id;
+  }
+
+  /// Extracts available account balance from bank SMS if present.
+  static double? parseAvailableBalance(String text) {
+    final lower = text.toLowerCase();
+
+    final hasBalKeyword = lower.contains('bal') ||
+        lower.contains('balance') ||
+        lower.contains('avl bal') ||
+        lower.contains('available balance');
+    if (!hasBalKeyword) return null;
+
+    final reg1 = RegExp(
+      r'(?:avl(?:[\s.]*bal(?:ance)?)?|available\s+bal(?:ance)?|total\s+bal(?:ance)?|clear\s+bal(?:ance)?|a\/c\s+bal(?:ance)?|updated\s+bal(?:ance)?|bal(?:ance)?)\s*(?:is|:|\s|-)\s*(?:inr|rs\.?|₹|\$|€|£)?\s*([\d,]+(?:\.\d{1,2})?)',
+      caseSensitive: false,
+    );
+    final match1 = reg1.firstMatch(lower);
+    if (match1 != null && match1.group(1) != null) {
+      final clean = match1.group(1)!.replaceAll(',', '');
+      final val = double.tryParse(clean);
+      if (val != null && val >= 0) return val;
+    }
+
+    final reg2 = RegExp(
+      r'(?:inr|rs\.?|₹|\$|€|£)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:is\s*)?(?:\w+\s*)?(?:avl|available|total|clear)?\s*bal',
+      caseSensitive: false,
+    );
+    final match2 = reg2.firstMatch(lower);
+    if (match2 != null && match2.group(1) != null) {
+      final clean = match2.group(1)!.replaceAll(',', '');
+      final val = double.tryParse(clean);
+      if (val != null && val >= 0) return val;
+    }
+
+    return null;
   }
 }

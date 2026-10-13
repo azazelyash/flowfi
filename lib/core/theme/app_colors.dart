@@ -23,4 +23,7 @@ class AppColors {
 
   static const Color warningYellow = Color(0xFFF59E0B);
   static const Color errorRed = Color(0xFFEF4444);
+
+  static const Color primary = primaryMint;
+  static const Color accentCyan = Color(0xFF06B6D4);
 }

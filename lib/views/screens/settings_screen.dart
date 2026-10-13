@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../controllers/audio_controller.dart';
+import '../../controllers/bank_balance_controller.dart';
 import '../../controllers/category_controller.dart';
 import '../../controllers/currency_controller.dart';
 import '../../controllers/daily_cap_controller.dart';
@@ -23,6 +24,7 @@ import '../modals/daily_cap_modal.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_currency_picker_modal.dart';
 import '../widgets/custom_toast.dart';
+import 'categories_screen.dart';
 import 'draft_transactions_screen.dart';
 import 'net_balance_screen.dart';
 import 'privacy_policy_screen.dart';
@@ -39,6 +41,7 @@ class SettingsScreen extends HookConsumerWidget {
     final notifPrefs = ref.watch(notificationPreferencesProvider);
     final dailyCap = ref.watch(dailyCapProvider);
     final currencySymbol = ref.watch(currencySymbolProvider);
+    final bankSyncState = ref.watch(bankBalanceSyncProvider);
 
     final appVersionState = useState<String>('1.0.0');
 
@@ -203,6 +206,16 @@ class SettingsScreen extends HookConsumerWidget {
                   ),
                   SizedBox(height: 8.h),
                   _SettingTile(
+                    icon: Icons.grid_view_rounded,
+                    iconColor: AppColors.primary,
+                    title: 'Categories & Budgets',
+                    subtitle: 'Manage spending categories, limits and icon customisations',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const CategoriesScreen()),
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  _SettingTile(
                     icon: Icons.monetization_on_rounded,
                     title: 'Primary Currency',
                     subtitle: '${ref.watch(currencyControllerProvider).symbol} (${ref.watch(currencyControllerProvider).code}) • Tap to change',
@@ -270,6 +283,28 @@ class SettingsScreen extends HookConsumerWidget {
                             icon: success
                                 ? Icons.sms_rounded
                                 : Icons.cancel_rounded,
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  _SettingTile(
+                    icon: Icons.sync_rounded,
+                    title: 'Bank Balance Verification',
+                    subtitle: 'Check SMS available balance against tracker net balance & alert on diff',
+                    trailing: Switch.adaptive(
+                      value: bankSyncState.isSyncEnabled,
+                      activeColor: AppColors.incomeGreen,
+                      onChanged: (val) async {
+                        await ref.read(bankBalanceSyncProvider.notifier).setSyncEnabled(val);
+                        if (context.mounted) {
+                          CustomToast.show(
+                            context,
+                            message: val
+                                ? 'Bank balance verification enabled'
+                                : 'Bank balance verification disabled',
+                            icon: val ? Icons.check_circle_rounded : Icons.cancel_rounded,
                           );
                         }
                       },

@@ -66,4 +66,49 @@ class HiveService {
       await settingsBox.put('dismissed_draft_signatures', list);
     }
   }
+
+  static double? get latestBankBalance {
+    if (!Hive.isBoxOpen(settingsBoxName)) return null;
+    final val = settingsBox.get('latest_bank_balance');
+    if (val is num) return val.toDouble();
+    return null;
+  }
+
+  static DateTime? get latestBankBalanceTime {
+    if (!Hive.isBoxOpen(settingsBoxName)) return null;
+    final val = settingsBox.get('latest_bank_balance_time');
+    if (val is int) return DateTime.fromMillisecondsSinceEpoch(val);
+    return null;
+  }
+
+  static String? get latestBankBalanceSnippet {
+    if (!Hive.isBoxOpen(settingsBoxName)) return null;
+    return settingsBox.get('latest_bank_balance_snippet') as String?;
+  }
+
+  static bool get isBankBalanceSyncEnabled {
+    if (!Hive.isBoxOpen(settingsBoxName)) return true;
+    return settingsBox.get('sync_bank_balance_enabled', defaultValue: true) as bool;
+  }
+
+  static Future<void> setBankBalanceSyncEnabled(bool enabled) async {
+    if (!Hive.isBoxOpen(settingsBoxName)) return;
+    await settingsBox.put('sync_bank_balance_enabled', enabled);
+  }
+
+  static Future<void> saveLatestBankBalance(double balance, DateTime timestamp, [String? snippet]) async {
+    if (!Hive.isBoxOpen(settingsBoxName)) return;
+    await settingsBox.put('latest_bank_balance', balance);
+    await settingsBox.put('latest_bank_balance_time', timestamp.millisecondsSinceEpoch);
+    if (snippet != null) {
+      await settingsBox.put('latest_bank_balance_snippet', snippet);
+    }
+  }
+
+  static Future<void> clearBankBalanceDiscrepancy() async {
+    if (!Hive.isBoxOpen(settingsBoxName)) return;
+    await settingsBox.delete('latest_bank_balance');
+    await settingsBox.delete('latest_bank_balance_time');
+    await settingsBox.delete('latest_bank_balance_snippet');
+  }
 }

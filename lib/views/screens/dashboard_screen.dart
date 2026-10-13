@@ -7,6 +7,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../controllers/bank_balance_controller.dart';
 import '../../controllers/category_controller.dart';
 import '../../controllers/currency_controller.dart';
 import '../../controllers/net_balance_controller.dart';
@@ -15,7 +16,6 @@ import '../../controllers/profile_controller.dart';
 import '../../controllers/summary_controller.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
-import '../../data/models/enums.dart';
 import '../../data/models/user_profile_model.dart';
 import '../modals/draft_review_modal.dart';
 import '../modals/transaction_details_modal.dart';
@@ -568,6 +568,7 @@ class _LifetimeNetCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final netAsync = ref.watch(netBalanceProvider);
     final currencySymbol = ref.watch(currencySymbolProvider);
+    final syncState = ref.watch(bankBalanceSyncProvider);
 
     return netAsync.when(
       loading: () => Container(
@@ -591,7 +592,12 @@ class _LifetimeNetCard extends ConsumerWidget {
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(18.r),
-              border: Border.all(color: AppColors.cardBorder, width: 1.w),
+              border: Border.all(
+                color: syncState.hasDiscrepancy
+                    ? AppColors.expenseRed.withValues(alpha: 0.5)
+                    : AppColors.cardBorder,
+                width: 1.w,
+              ),
             ),
             child: Row(
               children: [
@@ -614,20 +620,46 @@ class _LifetimeNetCard extends ConsumerWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'LIFETIME NET BALANCE',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 10.sp,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          'LIFETIME NET BALANCE',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        if (syncState.hasDiscrepancy) ...[
+                          SizedBox(width: 6.w),
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
+                            decoration: BoxDecoration(
+                              color: AppColors.expenseRed.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(4.r),
+                            ),
+                            child: Text(
+                              'BANK DIFF',
+                              style: TextStyle(
+                                color: AppColors.expenseRed,
+                                fontSize: 7.5.sp,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      'All-time income minus expenses',
+                      syncState.hasDiscrepancy
+                          ? 'Tap to reconcile with SMS bank balance'
+                          : 'All-time income minus expenses',
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: syncState.hasDiscrepancy
+                            ? AppColors.expenseRed
+                            : AppColors.textSecondary,
                         fontSize: 10.sp,
                       ),
                     ),

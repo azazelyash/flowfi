@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -8,10 +9,13 @@ import 'package:uuid/uuid.dart';
 import '../../controllers/audio_controller.dart';
 import '../../controllers/category_controller.dart';
 import '../../controllers/currency_controller.dart';
+import '../../controllers/salary_controller.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../core/theme/app_colors.dart';
+import '../../data/datasources/salary_local_data_source.dart';
 import '../../data/models/category_model.dart';
 import '../../data/models/enums.dart';
+import '../../data/models/fixed_expense_model.dart';
 import '../../data/models/transaction_model.dart';
 import '../widgets/bouncy_pressable.dart';
 import '../widgets/custom_date_picker_modal.dart';
@@ -19,14 +23,26 @@ import '../widgets/custom_toast.dart';
 
 class AddTransactionScreen extends HookConsumerWidget {
   final TransactionModel? initialTransaction;
+  final FixedExpenseModel? prefilledFixedExpense;
 
-  const AddTransactionScreen({super.key, this.initialTransaction});
+  const AddTransactionScreen({
+    super.key,
+    this.initialTransaction,
+    this.prefilledFixedExpense,
+  });
 
-  static Future<void> navigate(BuildContext context, {TransactionModel? initialTransaction}) {
+  static Future<void> navigate(
+    BuildContext context, {
+    TransactionModel? initialTransaction,
+    FixedExpenseModel? prefilledFixedExpense,
+  }) {
     return Navigator.of(context).push<void>(
       PageRouteBuilder(
-        pageBuilder: (_, animation, _a) => AddTransactionScreen(initialTransaction: initialTransaction),
-        transitionsBuilder: (_, animation, _b, child) {
+        pageBuilder: (context, animation, secondaryAnimation) => AddTransactionScreen(
+          initialTransaction: initialTransaction,
+          prefilledFixedExpense: prefilledFixedExpense,
+        ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final tween = Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).chain(CurveTween(curve: Curves.easeOutCubic));
           return SlideTransition(position: animation.drive(tween), child: child);
         },
@@ -39,16 +55,57 @@ class AddTransactionScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isEditing = initialTransaction != null;
 
-    final typeState = useState<TransactionType>(initialTransaction?.type == TransactionType.savings ? TransactionType.expense : (initialTransaction?.type ?? TransactionType.expense));
+    final typeState = useState<TransactionType>(
+      initialTransaction != null
+          ? (initialTransaction!.type == TransactionType.savings
+              ? TransactionType.expense
+              : initialTransaction!.type)
+          : TransactionType.expense,
+    );
 
-    final amountState = useState<String>(initialTransaction != null ? (initialTransaction!.amount.truncateToDouble() == initialTransaction!.amount ? initialTransaction!.amount.toInt().toString() : initialTransaction!.amount.toStringAsFixed(2)) : '0');
-
-    final selectedCategoryState = useState<String?>(initialTransaction?.categoryId);
-    final selectedDateState = useState<DateTime>(initialTransaction?.date ?? DateTime.now());
-    final noteController = useTextEditingController(text: initialTransaction?.note ?? '');
-    final noteFocusNode = useFocusNode();
+    final amountState = useState<String>(
+      initialTransaction != null
+          ? (initialTransaction!.amount.truncateToDouble() == initialTransaction!.amount
+              ? initialTransaction!.amount.toInt().toString()
+              : initialTransaction!.amount.toStringAsFixed(2))
+          : (prefilledFixedExpense != null
+              ? (prefilledFixedExpense!.amount.truncateToDouble() == prefilledFixedExpense!.amount
+                  ? prefilledFixedExpense!.amount.toInt().toString()
+                  : prefilledFixedExpense!.amount.toStringAsFixed(2))
+              : '0'),
+    );
 
     final categories = ref.watch(categoryControllerProvider);
+    final initialCategoryId = useMemoized(() {
+      if (initialTransaction != null) return initialTransaction!.categoryId;
+      if (prefilledFixedExpense != null) {
+        if (categories.any((c) => c.id == prefilledFixedExpense!.categoryId)) {
+          return prefilledFixedExpense!.categoryId;
+        }
+        final lower = prefilledFixedExpense!.name.toLowerCase();
+        if (lower.contains('rent')) return 'rent';
+        if (lower.contains('emi') || lower.contains('loan')) return 'emi';
+        if (lower.contains('bill') || lower.contains('util')) return 'rent';
+        if (lower.contains('gym') || lower.contains('sub')) return 'personal';
+        return 'misc';
+      }
+      return null;
+    }, [initialTransaction?.categoryId, prefilledFixedExpense?.id, categories]);
+
+    final selectedCategoryState = useState<String?>(initialCategoryId);
+    final selectedDateState = useState<DateTime>(initialTransaction?.date ?? DateTime.now());
+    final noteController = useTextEditingController(
+      text: initialTransaction?.note ?? (prefilledFixedExpense?.name ?? ''),
+    );
+    final noteFocusNode = useFocusNode();
+
+    final salaryState = ref.watch(salaryPlannerProvider);
+    final initialFixedId = useMemoized(() {
+      if (prefilledFixedExpense != null) return prefilledFixedExpense!.id;
+      if (initialTransaction == null) return null;
+      return const SalaryLocalDataSource().getTxFixedLinks()[initialTransaction!.id];
+    }, [initialTransaction?.id, prefilledFixedExpense?.id]);
+    final selectedFixedExpenseState = useState<String?>(initialFixedId);
     final filteredCategories = categories.where((c) => c.type == typeState.value).toList();
 
     useEffect(() {
@@ -80,6 +137,9 @@ class AddTransactionScreen extends HookConsumerWidget {
       final newTx = TransactionModel(id: isEditing ? initialTransaction!.id : const Uuid().v4(), amount: parsedAmount, type: typeState.value, categoryId: selectedCategoryState.value!, date: selectedDateState.value, note: noteController.text.trim(), status: TransactionStatus.confirmed);
 
       await ref.read(transactionControllerProvider.notifier).addTransaction(newTx);
+      if (selectedFixedExpenseState.value != null) {
+        await ref.read(salaryPlannerProvider.notifier).linkTransactionToFixedExpense(newTx.id, selectedFixedExpenseState.value!);
+      }
       await ref.read(audioControllerProvider.notifier).playExpenseAddedChime();
 
       if (context.mounted) {
@@ -181,6 +241,27 @@ class AddTransactionScreen extends HookConsumerWidget {
                           ),
                           SizedBox(height: 10.h),
                           _NoteField(controller: noteController, focusNode: noteFocusNode, activeColor: activeColor),
+                          if (isExpense && salaryState.fixedExpenses.isNotEmpty) ...[
+                            SizedBox(height: 8.h),
+                            _FixedExpenseChipRow(
+                              fixedExpenses: salaryState.fixedExpenses,
+                              selectedId: selectedFixedExpenseState.value,
+                              onSelected: (feId) {
+                                selectedFixedExpenseState.value = feId;
+                                if (feId != null) {
+                                  final fe = salaryState.fixedExpenses.firstWhere((e) => e.id == feId);
+                                  if (noteController.text.trim().isEmpty) {
+                                    noteController.text = fe.name;
+                                  }
+                                  if (amountState.value == '0') {
+                                    amountState.value = fe.amount.truncateToDouble() == fe.amount
+                                        ? fe.amount.toInt().toString()
+                                        : fe.amount.toStringAsFixed(2);
+                                  }
+                                }
+                              },
+                            ),
+                          ],
                         ],
                       ),
                     ],
@@ -454,56 +535,59 @@ class _CategorySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-        border: Border.all(color: AppColors.cardBorder, width: 1.w),
-      ),
-      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Handle
-          Center(
-            child: Container(
-              width: 36.w,
-              height: 3.h,
-              decoration: BoxDecoration(color: AppColors.cardBorder, borderRadius: BorderRadius.circular(2.r)),
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+          border: Border.all(color: AppColors.cardBorder, width: 1.w),
+        ),
+        padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Handle
+            Center(
+              child: Container(
+                width: 36.w,
+                height: 3.h,
+                decoration: BoxDecoration(color: AppColors.cardBorder, borderRadius: BorderRadius.circular(2.r)),
+              ),
             ),
-          ),
-          SizedBox(height: 16.h),
-          Text(
-            'SELECT CATEGORY',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 10.sp, fontWeight: FontWeight.w700, letterSpacing: 1.4),
-          ),
-          SizedBox(height: 14.h),
-          Wrap(
-            spacing: 10.w,
-            runSpacing: 10.h,
-            children: categories.map((cat) {
-              final isSelected = cat.id == selectedId;
-              return BouncyPressable(
-                onTap: () => onSelected(cat.id),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-                  decoration: BoxDecoration(
-                    color: isSelected ? activeColor : AppColors.background,
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: isSelected ? activeColor : AppColors.cardBorder, width: 1.w),
+            SizedBox(height: 16.h),
+            Text(
+              'SELECT CATEGORY',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 10.sp, fontWeight: FontWeight.w700, letterSpacing: 1.4),
+            ),
+            SizedBox(height: 14.h),
+            Wrap(
+              spacing: 10.w,
+              runSpacing: 10.h,
+              children: categories.map((cat) {
+                final isSelected = cat.id == selectedId;
+                return BouncyPressable(
+                  onTap: () => onSelected(cat.id),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+                    decoration: BoxDecoration(
+                      color: isSelected ? activeColor : AppColors.background,
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(color: isSelected ? activeColor : AppColors.cardBorder, width: 1.w),
+                    ),
+                    child: Text(
+                      cat.name,
+                      style: TextStyle(color: isSelected ? AppColors.background : AppColors.textPrimary, fontSize: 13.sp, fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500),
+                    ),
                   ),
-                  child: Text(
-                    cat.name,
-                    style: TextStyle(color: isSelected ? AppColors.background : AppColors.textPrimary, fontSize: 13.sp, fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          SizedBox(height: MediaQuery.of(context).padding.bottom),
-        ],
+                );
+              }).toList(),
+            ),
+            SizedBox(height: MediaQuery.of(context).padding.bottom),
+          ],
+        ),
       ),
     );
   }
@@ -522,23 +606,27 @@ class _KeypadPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = systemBottomPad > 0 ? systemBottomPad : 12.h;
+    final bottomInset = math.max(systemBottomPad, 18.h) + 16.h;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, bottomInset + 4.h),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.55),
-        border: Border(
-          top: BorderSide(color: AppColors.cardBorder, width: 1.w),
+    return SafeArea(
+      top: false,
+      minimum: EdgeInsets.only(bottom: 12.h),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, bottomInset),
+        decoration: BoxDecoration(
+          color: AppColors.surface.withValues(alpha: 0.55),
+          border: Border(
+            top: BorderSide(color: AppColors.cardBorder, width: 1.w),
+          ),
         ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _Keypad(onKeyTap: onKeyTap),
-          SizedBox(height: 10.h),
-          _SaveButton(onSubmit: onSubmit, isEditing: isEditing, activeColor: activeColor),
-        ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Keypad(onKeyTap: onKeyTap),
+            SizedBox(height: 10.h),
+            _SaveButton(onSubmit: onSubmit, isEditing: isEditing, activeColor: activeColor),
+          ],
+        ),
       ),
     );
   }
@@ -613,6 +701,102 @@ class _SaveButton extends StatelessWidget {
             style: TextStyle(color: AppColors.background, fontSize: 14.sp, fontWeight: FontWeight.w800, letterSpacing: 0.6),
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ─── Fixed Expense Chip Row ──────────────────────────────────────────────────
+
+class _FixedExpenseChipRow extends StatelessWidget {
+  final List<FixedExpenseModel> fixedExpenses;
+  final String? selectedId;
+  final ValueChanged<String?> onSelected;
+
+  const _FixedExpenseChipRow({
+    required this.fixedExpenses,
+    required this.selectedId,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 32.h,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: fixedExpenses.length + 1,
+        separatorBuilder: (_, __) => SizedBox(width: 6.w),
+        itemBuilder: (context, idx) {
+          if (idx == 0) {
+            final isNone = selectedId == null;
+            return BouncyPressable(
+              onTap: () => onSelected(null),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                decoration: BoxDecoration(
+                  color: isNone ? AppColors.surface : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10.r),
+                  border: Border.all(
+                    color: isNone ? AppColors.primary : AppColors.cardBorder,
+                    width: 1.w,
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    'Regular',
+                    style: TextStyle(
+                      color: isNone ? AppColors.primary : AppColors.textMuted,
+                      fontSize: 11.sp,
+                      fontWeight: isNone ? FontWeight.bold : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          final fe = fixedExpenses[idx - 1];
+          final isSelected = selectedId == fe.id;
+
+          return BouncyPressable(
+            onTap: () => onSelected(isSelected ? null : fe.id),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? AppColors.primary.withValues(alpha: 0.18)
+                    : AppColors.surface,
+                borderRadius: BorderRadius.circular(10.r),
+                border: Border.all(
+                  color: isSelected ? AppColors.primary : AppColors.cardBorder,
+                  width: 1.w,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.repeat_rounded,
+                    size: 13.sp,
+                    color: isSelected ? AppColors.primary : AppColors.textMuted,
+                  ),
+                  SizedBox(width: 4.w),
+                  Text(
+                    fe.name,
+                    style: TextStyle(
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.textSecondary,
+                      fontSize: 11.sp,
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

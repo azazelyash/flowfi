@@ -10,8 +10,8 @@ import '../modals/add_transaction_modal.dart';
 import '../widgets/bouncy_pressable.dart';
 import 'analytics_screen.dart';
 import 'biometric_lock_screen.dart';
-import 'categories_screen.dart';
 import 'dashboard_screen.dart';
+import 'salary_planner_screen.dart';
 import 'settings_screen.dart';
 
 class MainNavigationScreen extends HookWidget {
@@ -41,9 +41,9 @@ class MainNavigationScreen extends HookWidget {
       return sub.cancel;
     }, const []);
 
-    final screens = const [DashboardScreen(), AnalyticsScreen(), CategoriesScreen(), SettingsScreen()];
+    final screens = const [DashboardScreen(), AnalyticsScreen(), SalaryPlannerScreen(), SettingsScreen()];
 
-    final navItems = const [_NavItemData(icon: Icons.dashboard_rounded, label: 'Dashboard'), _NavItemData(icon: Icons.bar_chart_rounded, label: 'Analytics'), _NavItemData(icon: Icons.grid_view_rounded, label: 'Categories'), _NavItemData(icon: Icons.settings_rounded, label: 'Settings')];
+    final navItems = const [_NavItemData(icon: Icons.dashboard_rounded, label: 'Dashboard'), _NavItemData(icon: Icons.bar_chart_rounded, label: 'Analytics'), _NavItemData(icon: Icons.account_balance_wallet_rounded, label: 'Salary'), _NavItemData(icon: Icons.settings_rounded, label: 'Settings')];
 
     return BiometricLockScreen(
       child: Scaffold(
