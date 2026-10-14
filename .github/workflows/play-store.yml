@@ -77,10 +77,8 @@ jobs:
 
       - name: Build Android App Bundle
         run: |
-          flutter build appbundle \
-            --release \
-            --obfuscate \
-            --split-debug-info=build/debug-info/prod
+          flutter doctor -v
+          flutter build appbundle --release
 
       - name: Authenticate to Google Cloud
         id: auth
